@@ -7,7 +7,7 @@
 // API refs
 :bucket-api-reference: pass:q[BucketManager -- https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Cluster.html#method_buckets[`Cluster::buckets()`]]
 :user-api-reference: pass:q[UserManager -- https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Cluster.html#method_users[`Cluster::users()`]]
-:query-api-reference: pass:q[QueryIndexManager -- https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Cluster.html#method_queryIndexes[`Cluster::queryIndexes()`]]
+:query-api-reference: pass:q[CollectionQueryIndexManager -- https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Collection.html#method_queryIndexes[`Collection::queryIndexes()`]]
 :analytics-api-reference: pass:q[AnalyticsIndexManager -- https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Cluster.html#method_analyticsIndexes[`Cluster::analyticsIndexes()`]]
 :search-api-reference: pass:q[SearchIndexManager -- https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Cluster.html#method_searchIndexes[`Cluster::searchIndexes()`]]
 :collection-api-reference: pass:q[CollectionManager -- https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Bucket.html#method_collections[`Bucket::collections()`]]
@@ -180,18 +180,20 @@ include::{version-common}@sdk:shared:partial$flush-info-pars.adoc[tag=index-mana
 
 === QueryIndexManager
 
-The `QueryIndexManager` interface contains the means for managing indexes used for queries.
-It can be instantiated through the `Cluster::queryIndexes()` method.
+The `CollectionQueryIndexManager` interface contains the means for managing the query indexes on a collection.
+It can be instantiated through the `Collection::queryIndexes()` method.
 
 [source,php]
 ----
 include::devguide:example$php/query-index-manager.php[tag=creating-index-mgr,indent=0]
 ----
 
+The manager works on the indexes of one collection.
+To manage the indexes on another collection, call `queryIndexes()` on that collection.
+
 include::{version-common}@sdk:shared:partial$flush-info-pars.adoc[tag=query-index-manager-intro]
 
-The example below shows how to create a simple primary index, restricted to a named scope and collection, by calling the `createPrimaryIndex()` method.
-Note that you cannot provide a named scope or collection separately, both must be set for the `QueryIndexManager` to create an index on the relevant keyspace path. 
+The example below shows how to create a simple primary index on the collection, by calling the `createPrimaryIndex()` method.
 
 .Creating a primary index
 
@@ -201,7 +203,7 @@ include::devguide:example$php/query-index-manager.php[tag=primary,indent=0]
 ----
 
 When a primary index name is not specified, the SDK will create the index as `#primary` by default.
-However, if you wish to provide a custom name, you can simply set an `indexName` property in the `CreatePrimaryQueryIndexOptions` class.
+However, if you wish to provide a custom name, you can simply set an `indexName` property in the `CreateQueryPrimaryIndexOptions` class.
 
 You may have noticed that the example also sets the `ignoreIfExists` boolean flag.
 When set to `true`, this optional argument ensures that an error is not thrown if an index under the same name already exists.
@@ -216,7 +218,6 @@ include::devguide:example$php/query-index-manager.php[tag=secondary,indent=0]
 ----
 
 The `createIndex()` method requires an index name to be provided, along with the fields to create the index on.
-Like the _primary_ index, you can restrict a _secondary_ index to a named scope and collection by passing some options.
 
 Indexes can easily take a long time to build if they contain a lot of documents.
 In these situations, it is more ideal to build indexes in the background.
