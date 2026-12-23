@@ -8,24 +8,24 @@ $cluster = new Cluster("couchbase://localhost", $opts);
 
 $collection = $cluster->bucket("travel-sample")->scope("tenant_agent_00")->collection("users");
 
-printf("Creating customer123 document\n");
-$customer123 = json_decode(file_get_contents("customer123.json"));
-$collection->upsert("customer123", $customer123);
-printf("Created customer123 document\n");
+printf("Creating hotel_1368 document\n");
+$hotel1368 = json_decode(file_get_contents("hotel_1368.json"));
+$collection->upsert("hotel_1368", $hotel1368);
+printf("Created hotel_1368 document\n");
 
 
 // #tag::mutateInArrayAppend[]
-$result = $collection->MutateIn("customer123", [
-    new \Couchbase\MutateArrayAppendSpec("purchases.complete", [777])
+$result = $collection->MutateIn("hotel_1368", [
+    new \Couchbase\MutateArrayAppendSpec("public_likes", ["Mike Rutherford"])
 ]);
-// purchases.complete is now [339, 976, 442, 666, 777]
+// public_likes is now ["Georgette Rutherford V", ..., "Laila Ernser", "Mike Rutherford"]
 // #end::mutateInArrayAppend[]
 
 // #tag::mutateInArrayPrepend[]
-$result = $collection->MutateIn("customer123", [
-    new \Couchbase\MutateArrayPrependSpec("purchases.abandoned", [18])
+$result = $collection->MutateIn("hotel_1368", [
+    new \Couchbase\MutateArrayPrependSpec("public_likes", ["John Smith"])
 ]);
-// purchases.abandoned is now [18, 157, 49, 999]
+// public_likes is now ["John Smith", "Georgette Rutherford V", ...]
 // #end::mutateInArrayPrepend[]
 
 // #tag::mutateInArrayDoc[]
@@ -59,19 +59,19 @@ $result = $collection->mutateIn("my_array", [
 // #end::mutateInArrayAppendMulti[]
 
 // #tag::mutateInArrayAppendCreatePath[]
-$result = $collection->mutateIn("customer123", [
+$result = $collection->mutateIn("hotel_1368", [
     new \Couchbase\MutateArrayAppendSpec("some.array", ["Hello", "World"], false, true)
     ]);
 // #end::mutateInArrayAppendCreatePath[]
 
 // #tag::mutateInArrayAddUnique[]
-$result = $collection->mutateIn("customer123", [
-    new \Couchbase\MutateArrayAddUniqueSpec("purchases.complete", 95)
+$result = $collection->mutateIn("hotel_1368", [
+    new \Couchbase\MutateArrayAddUniqueSpec("public_likes", "Terry Smith")
 ]);
 // => Success
 
-$result = $collection->mutateIn("customer123", [
-    new \Couchbase\MutateArrayAddUniqueSpec("purchases.complete", 95)
+$result = $collection->mutateIn("hotel_1368", [
+    new \Couchbase\MutateArrayAddUniqueSpec("public_likes", "Terry Smith")
 ]);
 // => SubdocPathExists exception!
 // #end::mutateInArrayAddUnique[]
