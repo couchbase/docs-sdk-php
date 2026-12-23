@@ -6,129 +6,218 @@
 [abstract]
 {description}
 Health Check introduces _Ping_ to check nodes are still healthy, and to force idle connections to be kept alive in environments with eager shutdowns of unused resources.
-_Diagnostics_ requests a report from a node, giving instant health check information.
+_Diagnostics_ reports the state of the connections that the SDK already holds, without sending any requests.
 
 
-Diagnosing problems in distributed environments is far from easy, so Couchbase provides a _Health Check API_ with `Ping()` for active monitoring. ans `Diagnostics()` for a look at what the client believes is the current state of the cluster. 
+Diagnosing problems in distributed environments is far from easy, so Couchbase provides a _Health Check API_ with `ping()` for active monitoring, and `diagnostics()` for a look at what the client believes is the current state of the cluster.
 More extensive discussion of the uses of Health Check can be found in the xref:concept-docs:health-check.adoc[Health Check Concept Guide].
 
-Usage can be found in the https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Bucket.html#method_ping[API docs].
-    
-////
+Both methods return an array that you can read in your code, or convert to JSON for your logs.
+
+The examples use the following classes and a connected `$cluster`:
+
+[source,php]
+----
+include::devguide:example$php/health-check.php[tag=imports]
+----
+
+For more information about how to connect, see xref:howtos:managing-connections.adoc[].
+
+
+[#ping]
 == Ping
 
-At its simplest, `ping` provides information about the current state of the connections in the Couchbase Cluster, by actively polling:
+`ping()` sends a request to the services in your cluster, and reports the state and latency of every endpoint:
 
-// 2.7 SDK
-[source,java]
+[source,php]
 ----
-void printDiagnostics(Bucket bucket) {
-    bucket.ping();
-    DiagnosticsReport report = cluster.diagnostics();
-    System.out.println(report.exportToJson(true));
-}
+include::devguide:example$php/health-check.php[tag=ping-basic]
 ----
 
-Which, for a single-node test cluster, will return a payload similar to this:
-// TODO -- multiple nodes
+The `services` element maps the name of each service to an array of its endpoints.
+Each endpoint has the following elements:
 
-// 2.x SDK
+[cols="1,3"]
+|===
+| Element | Description
+
+| `id`
+| The unique identifier of the connection.
+
+| `state`
+| The result of the ping: `ok`, `timeout`, or `error`.
+
+| `latencyUs`
+| The time that the ping took, in microseconds.
+This is `0` when a Data Service connection is not ready.
+
+| `remote`
+| The address and port of the node.
+This can be `0.0.0.0:0` for a Data Service connection that is not ready.
+
+| `local`
+| The address and port of the connection on the client.
+
+| `bucket`
+| The name of the bucket, for a connection that belongs to a bucket.
+
+| `error`
+| Details of the failure, when the state is `error`.
+|===
+
+[#ping-options]
+=== Choose Services
+
+To choose which services to ping, pass an array of `ServiceType` values.
+You can also pass an ID, to find the report later:
+
+[source,php]
+----
+include::devguide:example$php/health-check.php[tag=ping-options]
+----
+
+By default, `ping()` checks every service in your cluster except Eventing.
+To check Eventing, pass `ServiceType::EVENTING`.
+
+The ping of each service uses the timeout for that service.
+To change it, call the matching method on `ClusterOptions` before you connect, such as `keyValueTimeout()` or `queryTimeout()`.
+
+The JSON report has the following structure:
+
+[source,json]
 ----
 {
-  "services" : {
-    "view" : [ {
-      "last_activity_us" : 2863,
-      "state" : "connected",
-      "id" : "0x46ee8659",
-      "remote" : "localhost:8092",
-      "local" : "localhost:53309"
-    } ],
-    "fts" : [ {
-      "last_activity_us" : 2625,
-      "state" : "connected",
-      "id" : "0x1c5de614",
-      "remote" : "localhost:8094",
-      "local" : "localhost:53308"
-    } ],
-    "kv" : [ {
-      "last_activity_us" : 19243,
-      "state" : "connected",
-      "id" : "0x7d942ebb",
-      "remote" : "localhost:11210",
-      "local" : "localhost:53307"
-    } ],
-    "n1ql" : [ {
-      "last_activity_us" : 1963,
-      "state" : "connected",
-      "id" : "0x8de927d",
-      "remote" : "localhost:8093",
-      "local" : "localhost:53310"
-    } ]
-  },
-  "sdk" : "couchbase-java-client/2.5.8 (git: 2.5.8, core: 1.5.8) (Mac OS X/10.13.4 x86_64; Java HotSpot(TM) 64-Bit Server VM 1.8.0_171-b11)",
-  "id" : "9c7e2ac7-9a41-4e67-8cdf-bf16abaa35a4",
-  "version" : 1
-}
-----
-
-If you only wish to know if there's a connection that's up, filter out the rest of the information:
-
-// 2.x example
-[source,java]
-----
-boolean allEndpointsConnected(DiagnosticsReport report) {
-    for (EndpointHealth endpoint : report.endpoints()) {
-        if (endpoint.state() != LifecycleState.CONNECTED) {
-            return false;
-        }
+    "id": "web-1",
+    "sdk": "cxx/1.5.1/33c90f2;Linux/x86_64",
+    "version": 2,
+    "services": {
+        "kv": [
+            {
+                "id": "4fc680-1fbd-1c41-51df-49f08e9f849266",
+                "remote": "192.0.2.10:11210",
+                "local": "192.0.2.1:40506",
+                "latencyUs": 440,
+                "state": "ok"
+            }
+        ],
+        "query": [
+            {
+                "id": "088456-a695-ab43-8c8d-2fa3cc7a2e8c7d",
+                "remote": "192.0.2.10:8093",
+                "local": "192.0.2.1:43576",
+                "latencyUs": 3228,
+                "state": "ok"
+            }
+        ]
     }
-    return true;
 }
 ----
 
+[#ping-bucket]
+=== Ping a Bucket
+
+The cluster has a connection to 1 Data Service node, and each open bucket has a connection to every Data Service node.
+To check your Data Service nodes, open a bucket and call `ping()` on it:
+
+[source,php]
+----
+include::devguide:example$php/health-check.php[tag=ping-bucket]
+----
+
+If you do not choose services, the report also includes the other services in your cluster.
+
+The report lists the Data Service connections that the bucket holds when you call `ping()`:
+
+* While the SDK opens a connection, such as just after you open the bucket, its state is `error`.
+* When a connection drops, the SDK replaces it.
+A ping during the replacement can return a report without that node.
+
+To confirm that every node is in the report, compare the number of endpoints with the number of nodes, as in <<ping-check>>.
+
+[#ping-check]
+=== Check That Every Endpoint Responds
+
+The report contains the services that run on your cluster.
+To get a yes or no answer, check the following for each service that your application needs:
+
+* The report has at least as many endpoints as there are nodes that run the service.
+* The state of every endpoint is `ok`.
+
+Ping a bucket for this check, because a bucket has 1 connection to each Data Service node:
+
+[source,php]
+----
+include::devguide:example$php/health-check.php[tag=ping-check]
+----
+
+Set `$expectedNodes` to match your cluster, and update it when you add or remove nodes.
+
+Change the rule to suit your application.
+For example, you can accept 1 unavailable query endpoint when others respond.
 
 
-
+[#diagnostics]
 == Diagnostics
 
+`diagnostics()` reports the state of the connections that the SDK holds.
+It sends no requests, so you can call it often:
 
-`Diagnostics` returns a list of the nodes that the SDK currently has (or had) a connection to, and the current status of the connection.
-However this call _does not_ actively poll the nodes, reporting instead the state the last time it tried to access each node.
-If you want the _current_ status, then use xref:#ping[Ping].
-
-[source,javascript]
+[source,php]
 ----
-bucket.diagnostics((err, res) => {
-    console.log(res)
-})
-/*
+include::devguide:example$php/health-check.php[tag=diagnostics-basic]
+----
+
+The report covers the cluster connection, the connections of each open bucket, and the current HTTP connections to the other services.
+The SDK closes HTTP connections when they're idle, so the report lists a service such as Query when your application has used it recently.
+To check a service regardless of recent use, call <<ping,`ping()`>>.
+
+Each endpoint has the same `id`, `remote`, and `local` elements as in a ping report, and the following elements:
+
+[cols="1,3"]
+|===
+| Element | Description
+
+| `state`
+| The state of the connection: `connected`, `connecting`, `disconnecting`, or `disconnected`.
+
+| `lastActivityUs`
+| The time since the connection was last active, in microseconds.
+|===
+
+To add the report to your logs, convert it to JSON:
+
+[source,php]
+----
+include::devguide:example$php/health-check.php[tag=diagnostics-json]
+----
+
+The JSON report has the following structure:
+
+[source,json]
+----
 {
-    "id":"0x10290d100","kv":[
-        {
-            "id":"0000000072b21d66",
-            "last_activity_us":2363294,
-            "local":"10.112.195.1:51473",
-            "remote":"10.112.195.101:11210",
-            "status":"connected"
-        },
-        {
-            "id":"000000000ba84e5e",
-            "last_activity_us":7369021,
-            "local":"10.112.195.1:51486",
-            "remote":"10.112.195.102:11210",
-            "status":"connected"
-        },
-        {
-            "id":"0000000077689398",
-            "last_activity_us":4855640,
-            "local":"10.112.195.1:51409",
-            "remote":"10.112.195.103:11210",
-            "status":"connected"
-        }
-    ],
-    "sdk":"libcouchbase/2.9.5-njs couchnode/2.6.9 (node/10.16.0; v8/6.8.275.32-node.52; ssl/1.1.1b)",
-    "version":1
+    "id": "web-1",
+    "sdk": "cxx/1.5.1/33c90f2;Linux/x86_64",
+    "version": 2,
+    "services": {
+        "kv": [
+            {
+                "lastActivityUs": 98439,
+                "id": "4fc680-1fbd-1c41-51df-49f08e9f849266",
+                "remote": "192.0.2.10:11210",
+                "local": "192.0.2.1:40506",
+                "state": "connected"
+            }
+        ],
+        "mgmt": [
+            {
+                "lastActivityUs": 99694,
+                "id": "dd949a-71c9-8e44-d967-0023309f822f1d",
+                "remote": "192.0.2.10:8091",
+                "local": "192.0.2.1:58114",
+                "state": "connected"
+            }
+        ]
+    }
 }
-*/
 ----
-////
