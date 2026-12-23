@@ -34,3 +34,11 @@ $opts->credentials("Administrator", "password");
 $connectionString = "couchbase://couchbase.example.com";
 $cluster = new Cluster($connectionString, $opts);
 // end::dnssrv[]
+
+// tag::dnssrv-off[]
+$opts = new ClusterOptions();
+$opts->credentials("Administrator", "password");
+
+$connectionString = "couchbases://example.com?enable_dns_srv=false";
+$cluster = new Cluster($connectionString, $opts);
+// end::dnssrv-off[]
