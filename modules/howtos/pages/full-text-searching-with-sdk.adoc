@@ -27,13 +27,11 @@ We will perform an FTS query here - see the xref:vector-searching-with-sdk.adoc[
 
 == Examples
 
-For the purposes of the below examples we will use the Travel Sample bucket with the below Search index
-(dynamic mapping for type `hotel`).
+The examples search an index called `travel-sample-index`.
 
-[source,json]
-----
-include::devguide:example$php/search.php[tag=indexdefinition]
-----
+:search-index: travel-sample-index
+
+include::{version-common}@sdk:shared:partial$search-index-prerequisites.adoc[]
 
 Search queries are executed at Cluster level (not bucket or collection). As of Couchbase Server 6.5+ they do also not
 require a bucket to be opened first. 
@@ -99,6 +97,8 @@ foreach ($res->rows() as $row) {
 === Facets
 
 Facets can only be accessed once `Close` has been called on rows.
+
+This example searches a global index called `beer-search` on the `beer-sample` bucket, with the `type`, `name`, `updated`, and `abv` fields indexed.
 
 [source,php]
 ----
