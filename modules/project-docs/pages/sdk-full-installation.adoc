@@ -58,6 +58,22 @@ Or install from the Couchbase repository:
 $ pecl install https://packages.couchbase.com/clients/php/couchbase-{sdk_current_version}.tgz
 ----
 
+On Linux, if you installed PHP with your operating system's package manager, such as `apt`, you may need root permissions to install the SDK.
+Without them, `pecl` stops with this error:
+
+----
+Cannot install, php_dir for channel "pecl.php.net" is not writeable by the current user
+----
+
+Run the command with `sudo`:
+
+[source,console]
+----
+$ sudo pecl install couchbase
+----
+
+You do not need to change the owner of the PHP directory.
+
 Then follow the <<post-installation,post-installation steps>>.
 
 [IMPORTANT]
