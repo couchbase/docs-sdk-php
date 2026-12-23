@@ -162,7 +162,7 @@ Note that passing multiple values to a single _array-append_ operation results i
 include::devguide:example$php/subdoc-mutatein-arrays.php[tag=mutateInArrayAppendMulti]
 ----
 
-If you wish to create an array if it does not exist and also push elements to it within the same operation you may use the <<subdoc-create-parents,_create-path_>> option:
+If you wish to create an array if it does not exist and also push elements to it within the same operation you may use the <<subdoc-create-parents,_createPath_>> option:
 
 [source,php]
 ----
@@ -221,7 +221,7 @@ include::devguide:example$php/subdoc-counters.php[tag=mutateInDecrement]
 ----
 
 The existing value for _subdoc-counter_ operations must be within range of a 64 bit signed integer.
-If the value does not exist, the _subdoc-counter_ operation will create it (and its parents, if _create-path_ is enabled).
+If the value does not exist, the _subdoc-counter_ operation will create it (and its parents, if _createPath_ is enabled).
 
 Note that there are several differences between _subdoc-counter_ and the full-document _counter_ operations:
 
@@ -272,7 +272,7 @@ Attempting to perform such an operation would result in a Path Not Found error.
 
 By default the automatic creation of parents is disabled, as a simple typo in application code can result in a rather confusing document structure.
 Sometimes it is necessary to have the server create the hierarchy however.
-In this case, the _create-path_ option may be used.
+In this case, the _createPath_ option may be used.
 
 [source,php]
 ----
