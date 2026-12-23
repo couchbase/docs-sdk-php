@@ -8,15 +8,15 @@ $cluster = new Cluster("couchbase://localhost", $opts);
 
 $collection = $cluster->bucket("travel-sample")->scope("tenant_agent_00")->collection("users");
 
-printf("Creating customer123 document\n");
-$customer123 = json_decode(file_get_contents("customer123.json"));
-$collection->upsert("customer123", $customer123);
-printf("Created customer123 document\n");
+printf("Creating hotel_1368 document\n");
+$hotel1368 = json_decode(file_get_contents("hotel_1368.json"));
+$collection->upsert("hotel_1368", $hotel1368);
+printf("Created hotel_1368 document\n");
 
 // #tag::mutateInDurableWrites[]
 $options = new \Couchbase\MutateInOptions();
 $options->durabilityLevel(\Couchbase\DurabilityLevel::MAJORITY);
-$result = $collection->mutateIn("customer123", [
-    new \Couchbase\MutateUpsertSpec("name", "dave")
+$result = $collection->mutateIn("hotel_1368", [
+    new \Couchbase\MutateUpsertSpec("name", "Enterkine House")
 ], $options);
 // #end::mutateInDurableWrites[]
