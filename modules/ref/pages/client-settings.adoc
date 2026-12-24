@@ -8,15 +8,219 @@
 [abstract]
 {description}
 
-TIP: The backend implementation of client settings changed substantially in 4.0.
-Full details can be found in https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-ClusterOptions.html[the API Reference].
+[#cluster-options]
+== Setting Options
+
+Set most options with the methods of `ClusterOptions`, and the others in the connection string:
+
+[source,php]
+----
+include::devguide:example$php/client-settings.php[tag=cluster-options,indent=0]
+----
+
+For each option, Cluster Option gives its method, and Connection String Option gives its name in the connection string.
+If you set an option in both, the SDK uses the value in the connection string.
+If an option has no connection string name, set it on `ClusterOptions`.
+
+All times are in milliseconds.
+For the full signature of each method, see https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-ClusterOptions.html[`ClusterOptions`] in the API Reference.
+
+[#general-options]
+== General Options
+
+[[authenticator]]
+Name: *Authenticator*::
+Cluster Option: `authenticator(Authenticator $authenticator)`
++
+Default: None
++
+The credentials for the cluster: a `PasswordAuthenticator`, a `CertificateAuthenticator`, or a `JwtAuthenticator`.
+Set either this or `credentials`.
+See xref:howtos:sdk-authentication.adoc[].
+
+[[credentials]]
+Name: *Username and Password*::
+Cluster Option: `credentials(string $username, string $password)`
++
+Default: None
++
+A shorter way to use a `PasswordAuthenticator`.
+
+[[preferredServerGroup]]
+Name: *Preferred Server Group*::
+Cluster Option: `preferredServerGroup(string $serverGroupName)`
++
+Connection String Option: `server_group`
++
+Default: None
++
+The server group to read from, for replica reads that ask for the selected server group.
+Use it to keep reads in the same Availability Zone as your application.
+See xref:howtos:kv-operations.adoc[].
+
+[[enableUnorderedExecution]]
+Name: *Unordered Execution*::
+Cluster Option: `enableUnorderedExecution(bool $enable)`
++
+Connection String Option: `enable_unordered_execution`
++
+Default: `true`
++
+Lets the server run the requests on a connection at the same time and answer them in any order, which can improve performance for durable writes and transactions.
+
+[[enableClustermapNotification]]
+Name: *Cluster Map Notification*::
+Cluster Option: `enableClustermapNotification(bool $enable)`
++
+Connection String Option: `enable_clustermap_notification`
++
+Default: `true`
++
+Lets the server send a new cluster configuration to the SDK as soon as it changes.
+
+[[showQueries]]
+Name: *Show Queries*::
+Cluster Option: `showQueries(bool $enable)`
++
+Connection String Option: `show_queries`
++
+Default: `false`
++
+Whether to log each Query, Search, and Analytics request, at the `INFO` level.
+See xref:howtos:collecting-information-and-logging.adoc[].
+
+[#security-options]
+== Security Options
+
+To connect with TLS, use the `couchbases://` scheme in the connection string.
+These options apply to TLS connections.
+
+[[trustCertificate]]
+Name: *Trust Certificate*::
+Cluster Option: `trustCertificate(string $certificatePath)`
++
+Connection String Option: `trust_certificate`
++
+Default: the certificates of the operating system, the Capella certificate, and the Mozilla certificate bundle
++
+The path to a file with the certificate to trust when the SDK connects to the cluster.
+The SDK then trusts this file instead of the default certificates.
+See xref:howtos:managing-connections.adoc#ssl[Secure Connections].
+
+[[tlsVerify]]
+Name: *TLS Verify Mode*::
+Cluster Option: `tlsVerify(string $mode)`
++
+Connection String Option: `tls_verify`
++
+Default: `peer`
++
+Whether to check the server's certificate on a TLS connection: `peer` checks it, and `none` accepts any certificate.
+Connections to Capella always check it.
++
+WARNING: Use `none` for testing in a trusted network only, because it leaves the connection open to interception.
+
+[#io-options]
+== I/O Options
+
+[[enable_dns_srv]]
+Name: *DNS SRV*::
+Connection String Option: `enable_dns_srv`
++
+Default: `true`
++
+Whether to look up the nodes of the cluster in a DNS SRV record.
+The SDK does this when the connection string has a single hostname.
+
+[[useIpProtocol]]
+Name: *IP Protocol*::
+Cluster Option: `useIpProtocol(string $mode)`
++
+Connection String Option: `ip_protocol`
++
+Default: `any`
++
+The IP version to use when the SDK resolves a hostname: `any`, `forceIpv4`, or `forceIpv6`.
++
+In the connection string, use `any`, `force_ipv4`, or `force_ipv6`.
+
+[[enableMutationTokens]]
+Name: *Mutation Tokens*::
+Cluster Option: `enableMutationTokens(bool $enable)`
++
+Connection String Option: `enable_mutation_tokens`
++
+Default: `true`
++
+The SDK asks for a mutation token with each mutation.
+Queries that use `consistentWith` need these tokens.
++
+To save a small amount of network traffic when you do not need them, set this to `false`.
+
+[[network]]
+Name: *Network Resolution*::
+Cluster Option: `network(string $networkSelector)`
++
+Connection String Option: `network`
++
+Default: `auto`
++
+Which addresses of the cluster to use: `auto`, `default`, or `external`.
+A node can have one address for clients inside its own network, and another for clients outside it.
++
+With `auto`, the SDK uses the set of addresses that contains the host in your connection string.
+If neither set does, it uses the external addresses when the cluster advertises them.
+To choose the set yourself, use `default` if the client is in the same network as the cluster, or `external` if it is in a different one.
+
+[[idleHttpConnectionTimeout]]
+Name: *Idle HTTP Connection Timeout*::
+Cluster Option: `idleHttpConnectionTimeout(int $milliseconds)`
++
+Connection String Option: `idle_http_connection_timeout`
++
+Default: `4500`
++
+How long an unused HTTP connection stays open before the SDK closes it.
+Use a value of 4500 or less, so that the SDK closes the connection before the server does.
+
+[[enableLazyConnections]]
+Name: *Lazy Connections*::
+Cluster Option: `enableLazyConnections(bool $enable)`
++
+Connection String Option: `enable_lazy_connections`
++
+Default: `false`
++
+Whether to open the connection to each Data Service node when the first operation needs it, instead of when the bucket opens.
++
+CAUTION: This option is a xref:php-sdk:project-docs:compatibility.adoc#interface-stability[Volatile API] and may be subject to change.
+
+[[configPollInterval]]
+Name: *Config Poll Interval*::
+Cluster Option: `configPollInterval(int $milliseconds)`
++
+Connection String Option: `config_poll_interval`
++
+Default: `2500`
++
+How often the SDK checks for a new cluster configuration.
+
+[[config_poll_floor]]
+Name: *Config Poll Floor*::
+Connection String Option: `config_poll_floor`
++
+Default: `50`
++
+The shortest interval that the SDK uses for the config poll interval.
 
 [#timeout-options]
 == Timeout Options
 
 Set these options, in milliseconds, on the `ClusterOptions` object.
-For the other timeouts, see https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-ClusterOptions.html[`ClusterOptions`] in the API Reference.
+To change the timeout for a single operation, call `timeout()` on the options for that operation.
+To change several timeouts at once, see <<configuration-profiles>>.
 
+[[bootstrapTimeout]]
 Name: *Bootstrap Timeout*::
 Cluster Option: `bootstrapTimeout(int $milliseconds)`
 +
@@ -28,6 +232,7 @@ The total time for the SDK to connect to a node, authenticate, and get the clust
 The SDK tries each address in turn until it connects or the time runs out.
 If the time runs out, connecting fails with an `UnambiguousTimeoutException`.
 
+[[resolveTimeout]]
 Name: *Resolve Timeout*::
 Cluster Option: `resolveTimeout(int $milliseconds)`
 +
@@ -37,6 +242,346 @@ Default: `2000`
 +
 The time to resolve a hostname to an IP address.
 If the time runs out, the SDK tries the next address, within the bootstrap timeout.
+
+[[connectTimeout]]
+Name: *Connect Timeout*::
+Cluster Option: `connectTimeout(int $milliseconds)`
++
+Connection String Option: `kv_connect_timeout`
++
+Default: `10000`
++
+The time to open a connection to a node.
+If the time runs out while the SDK is connecting to the cluster, it tries the next address, within the bootstrap timeout.
+
+[[keyValueTimeout]]
+Name: *Key-Value Timeout*::
+Cluster Option: `keyValueTimeout(int $milliseconds)`
++
+Connection String Option: `key_value_timeout`
++
+Default: `2500`
++
+The timeout for key-value operations, such as `get` and `upsert`.
+Operations with a durability requirement use the key-value durable timeout.
+
+[[keyValueDurableTimeout]]
+Name: *Key-Value Durable Timeout*::
+Cluster Option: `keyValueDurableTimeout(int $milliseconds)`
++
+Connection String Option: `key_value_durable_timeout`
++
+Default: `10000`
++
+The timeout for key-value operations with a durability requirement.
++
+Set this to 65 seconds or less, which is the longest that the server waits for a durable write.
+
+[[viewTimeout]]
+Name: *View Timeout*::
+Cluster Option: `viewTimeout(int $milliseconds)`
++
+Connection String Option: `view_timeout`
++
+Default: `75000`
++
+The timeout for view queries.
+
+[[queryTimeout]]
+Name: *Query Timeout*::
+Cluster Option: `queryTimeout(int $milliseconds)`
++
+Connection String Option: `query_timeout`
++
+Default: `75000`
++
+The timeout for {sqlpp} queries.
+
+[[analyticsTimeout]]
+Name: *Analytics Timeout*::
+Cluster Option: `analyticsTimeout(int $milliseconds)`
++
+Connection String Option: `analytics_timeout`
++
+Default: `75000`
++
+The timeout for Analytics queries.
+
+[[searchTimeout]]
+Name: *Search Timeout*::
+Cluster Option: `searchTimeout(int $milliseconds)`
++
+Connection String Option: `search_timeout`
++
+Default: `75000`
++
+The timeout for Search queries.
+
+[[managementTimeout]]
+Name: *Management Timeout*::
+Cluster Option: `managementTimeout(int $milliseconds)`
++
+Connection String Option: `management_timeout`
++
+Default: `75000`
++
+The timeout for management operations, such as creating a bucket, a collection or an index.
+
+[#compression-options]
+== Compression Options
+
+[[enableCompression]]
+Name: *Compression*::
+Cluster Option: `enableCompression(bool $enable)`
++
+Connection String Option: `enable_compression`
++
+Default: `true`
++
+Whether to compress documents before the SDK sends them to the server.
+See xref:concept-docs:compression.adoc[].
+
+[#tracing-options]
+== Tracing Options
+
+The threshold and orphan options are methods of `ThresholdLoggingOptions`, which you pass to `thresholdLoggingTracerOptions()` on `ClusterOptions`.
+
+[[tracer]]
+Name: *Tracer*::
+Cluster Option: `tracer(RequestTracer $tracer)`
++
+Default: `ThresholdLoggingTracer`
++
+Receives a span for each operation.
+The default tracer logs a report of slow operations, as described in xref:howtos:observability-tracing.adoc#default-threshold-logging-tracer[The Default ThresholdLoggingTracer].
+To send traces to OpenTelemetry instead, see xref:howtos:observability-tracing.adoc#opentelemetry-integration[OpenTelemetry Integration].
+
+[[enableTracing]]
+Name: *Tracing*::
+Cluster Option: `enableTracing(bool $enable)`
++
+Connection String Option: `enable_tracing`
++
+Default: `true`
++
+Set this to `false` to turn off the default tracer.
+
+[[thresholdLoggingTracerOptions.thresholdEmitInterval]]
+Name: *Threshold Emit Interval*::
+Cluster Option: `thresholdEmitInterval(int $milliseconds)` on `ThresholdLoggingOptions`
++
+Default: `10000`
++
+How often the SDK logs the report of slow operations.
+
+[[thresholdLoggingTracerOptions.thresholdSampleSize]]
+Name: *Threshold Sample Size*::
+Cluster Option: `thresholdSampleSize(int $numberOfSamples)` on `ThresholdLoggingOptions`
++
+Default: `64`
++
+The maximum number of operations to report for each service in an interval.
+
+[[thresholdLoggingTracerOptions.keyValueThreshold]]
+Name: *Key-Value Threshold*::
+Cluster Option: `keyValueThreshold(int $milliseconds)` on `ThresholdLoggingOptions`
++
+Default: `500`
++
+Report a key-value operation that takes longer than this.
+
+[[thresholdLoggingTracerOptions.queryThreshold]]
+Name: *Query Threshold*::
+Cluster Option: `queryThreshold(int $milliseconds)` on `ThresholdLoggingOptions`
++
+Default: `1000`
++
+Report a Query operation that takes longer than this.
+
+[[thresholdLoggingTracerOptions.viewThreshold]]
+Name: *View Threshold*::
+Cluster Option: `viewThreshold(int $milliseconds)` on `ThresholdLoggingOptions`
++
+Default: `1000`
++
+Report a view operation that takes longer than this.
+
+[[thresholdLoggingTracerOptions.searchThreshold]]
+Name: *Search Threshold*::
+Cluster Option: `searchThreshold(int $milliseconds)` on `ThresholdLoggingOptions`
++
+Default: `1000`
++
+Report a Search operation that takes longer than this.
+
+[[thresholdLoggingTracerOptions.analyticsThreshold]]
+Name: *Analytics Threshold*::
+Cluster Option: `analyticsThreshold(int $milliseconds)` on `ThresholdLoggingOptions`
++
+Default: `1000`
++
+Report an Analytics operation that takes longer than this.
+
+[[thresholdLoggingTracerOptions.orphanedEmitInterval]]
+Name: *Orphan Emit Interval*::
+Cluster Option: `orphanedEmitInterval(int $milliseconds)` on `ThresholdLoggingOptions`
++
+Default: `10000`
++
+How often the SDK logs a report of the key-value responses that arrive after their operation has timed out.
+
+[[thresholdLoggingTracerOptions.orphanedSampleSize]]
+Name: *Orphan Sample Size*::
+Cluster Option: `orphanedSampleSize(int $numberOfSamples)` on `ThresholdLoggingOptions`
++
+Default: `64`
++
+The maximum number of responses to include in the orphan report.
+
+[#metrics-options]
+== Metrics Options
+
+[[meter]]
+Name: *Meter*::
+Cluster Option: `meter(Meter $meter)`
++
+Default: `LoggingMeter`
++
+Receives the duration of each operation.
+The default meter logs a report every 10 minutes.
+To send metrics to OpenTelemetry instead, see xref:howtos:observability-metrics.adoc#opentelemetry-integration[OpenTelemetry Integration].
+
+[[enableMetrics]]
+Name: *Metrics*::
+Cluster Option: `enableMetrics(bool $enable)`
++
+Connection String Option: `enable_metrics`
++
+Default: `true`
++
+Set this to `false` to turn off the default meter.
+
+[#application-telemetry-options]
+== Application Telemetry Options
+
+Application telemetry sends metrics from the SDK to Couchbase Server 8.0 and later, and to Capella Operational.
+See xref:howtos:collecting-information-and-logging.adoc[].
+
+Pass the `AppTelemetryConfiguration` to `appTelemetryConfiguration()` on `ClusterOptions`.
+
+[[appTelemetryConfiguration.enabled]]
+Name: *Application Telemetry*::
+Cluster Option: `enabled(bool $enabled)` on `AppTelemetryConfiguration`
++
+Connection String Option: `enable_app_telemetry`
++
+Default: `true`
++
+Whether to send application telemetry.
+
+[[appTelemetryConfiguration.endpoint]]
+Name: *Telemetry Endpoint*::
+Cluster Option: `endpoint(string $endpoint)` on `AppTelemetryConfiguration`
++
+Connection String Option: `app_telemetry_endpoint`
++
+Default: None
++
+The WebSocket address to send telemetry to, starting with `ws://`.
+By default, the SDK gets the address from the cluster.
+
+[[appTelemetryConfiguration.backoff]]
+Name: *Telemetry Backoff*::
+Cluster Option: `backoff(int $milliseconds)` on `AppTelemetryConfiguration`
++
+Default: `3600000`
++
+The longest time that the SDK waits between attempts to reconnect to the endpoint.
+The wait starts short, and grows with each attempt.
+
+[[appTelemetryConfiguration.pingInterval]]
+Name: *Telemetry Ping Interval*::
+Cluster Option: `pingInterval(int $milliseconds)` on `AppTelemetryConfiguration`
++
+Default: `30000`
++
+How often the SDK pings the endpoint.
+
+[[appTelemetryConfiguration.pingTimeout]]
+Name: *Telemetry Ping Timeout*::
+Cluster Option: `pingTimeout(int $milliseconds)` on `AppTelemetryConfiguration`
++
+Default: `2000`
++
+How long the SDK waits for the endpoint to answer a ping.
+
+[#transactions-options]
+== Transactions Options
+
+For how transactions use these options, see xref:concept-docs:transactions.adoc[] and xref:concept-docs:transactions-cleanup.adoc#tuning-cleanup[Configuring Cleanup].
+
+Pass the `TransactionsConfiguration` to `transactionsConfiguration()` on `ClusterOptions`.
+It takes a `TransactionsQueryConfiguration` with `queryOptions()`, and a `TransactionsCleanupConfiguration` with `cleanupOptions()`.
+
+[[transactionsConfiguration.durabilityLevel]]
+Name: *Transactions Durability Level*::
+Cluster Option: `durabilityLevel(string|int $level)` on `TransactionsConfiguration`
++
+Default: `DurabilityLevel::MAJORITY`
++
+The durability level for the writes in a transaction.
+
+[[transactionsConfiguration.timeout]]
+Name: *Transactions Timeout*::
+Cluster Option: `timeout(int $milliseconds)` on `TransactionsConfiguration`
++
+Default: `15000`
++
+The maximum time for a transaction, including its retries.
+
+[[transactionsConfiguration.queryOptions.scanConsistency]]
+Name: *Transactions Scan Consistency*::
+Cluster Option: `scanConsistency(string $level)` on `TransactionsQueryConfiguration`
++
+Default: `QueryScanConsistency::REQUEST_PLUS`
++
+The scan consistency for the queries in a transaction.
+
+[[transactionsConfiguration.cleanupOptions.cleanupWindow]]
+Name: *Cleanup Window*::
+Cluster Option: `cleanupWindow(int $milliseconds)` on `TransactionsCleanupConfiguration`
++
+Default: `60000`
++
+How often the SDK checks for expired transactions to clean up.
+
+[[transactionsConfiguration.cleanupOptions.disableLostAttemptCleanup]]
+Name: *Disable Lost Attempt Cleanup*::
+Cluster Option: `disableLostAttemptCleanup(bool $disable)` on `TransactionsCleanupConfiguration`
++
+Default: `false`
++
+Whether to turn off the cleanup of expired transactions from any client.
+Leave this cleanup on in production.
+
+[[transactionsConfiguration.cleanupOptions.disableClientAttemptCleanup]]
+Name: *Disable Client Attempt Cleanup*::
+Cluster Option: `disableClientAttemptCleanup(bool $disable)` on `TransactionsCleanupConfiguration`
++
+Default: `false`
++
+Whether to turn off the cleanup of transactions from this client.
+Leave this cleanup on in production.
+
+[[transactionsConfiguration.metadataCollection]]
+Name: *Metadata Collection*::
+Cluster Option: `metadataCollection(TransactionKeyspace $collection)` on `TransactionsConfiguration`
++
+Default: None
++
+The collection to store transaction metadata in.
+Pass a `TransactionKeyspace`.
+By default, the SDK uses the default collection of the bucket that holds the first document that the transaction changes.
 
 // section on wide area network support
 

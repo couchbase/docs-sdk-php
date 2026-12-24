@@ -41,18 +41,8 @@ Management operations in the SDK may be performed through several interfaces dep
 
 NOTE: When using a Couchbase version earlier than 6.5, you must create a valid Bucket connection using `Cluster::bucket(name)` before you can use cluster level managers.
 
-[WARNING]
-====
-Since SDK 4.0 uses the `Couchbase++` library rather than `libcouchbase`, some management APIs have not been fully implemented, in particular:
-
-* `AnalyticsIndexManager`
-* `SearchIndexManager`
-* `ViewIndexManager`
-* `CollectionManager`
-
-Any attempt to use them will raise an `UnsupportedOperationException` error.
-The APIs will be available in a future 4.x release.
-====
+NOTE: To manage design documents for Views, use the Couchbase Web UI or the xref:server:rest-api:rest-views-intro.adoc[Views REST API].
+`Bucket::viewIndexes()` throws an `UnsupportedOperationException`.
 
 == Bucket Management
 
@@ -82,6 +72,7 @@ Here is the list of parameters available:
 | `maxTtl() int` | The default maximum time-to-live to apply to documents in the bucket. (note: This option is only available for Couchbase and Ephemeral buckets in Couchbase Enterprise Edition.) | true
 | `compressionMode() string` | The compression mode to apply to documents in the bucket. (note: This option is only available for Couchbase and Ephemeral buckets in Couchbase Enterprise Edition.) | true
 | `ConflictResolutionType ConflictResolutionType` | The conflict resolution type to apply to conflicts on the bucket, defaults to `SEQUENCE_NUMBER` | false
+| `storageBackend() string` | The storage engine to use for a Couchbase bucket: `COUCHSTORE` or `MAGMA`. If you do not set it, Couchbase Server chooses the default. Magma requires Couchbase Server Enterprise Edition. For more information, see xref:server:learn:buckets-memory-and-storage/storage-engines.adoc[Storage Engines]. | false (note: to change it later, see xref:server:manage:manage-buckets/migrate-bucket.adoc[Migrate a Bucket's Storage Backend])
 |====
 
 The following example creates a "hello" bucket:
@@ -127,61 +118,54 @@ include::devguide:example$php/provisioning-resources-buckets.php[tag=flush-bucke
 
 The `flush()` operation may fail if the bucket does not have https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Management-BucketSettings.html#method_flushEnabled[flush enabled], in that case it will return an `BucketNotFlushableException`.
 
-// TODO: Put Collections management documentation back when the SDK supports it again.
-// Currently not supported in SDK 4.0.
-//== Collection Management
-//
-//The CollectionManager interface may be used to create and delete scopes and collections from the Couchbase cluster.
-//It is instantiated through the `Bucket::collections()` method.
-//Refer to the https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-CollectionManager.html[`CollectionManager` API documentation]
-//for further details.
-//
-//[source,php]
-//----
-//include::example$collection-manager.php[tag=create-collection-manager,indent=0]
-//----
-//
-//You can create a scope:
-//
-//[source,php]
-//----
-//include::example$collection-manager.php[tag=create-scope,indent=0]
-//----
-//
-//You can then create a collection within that scope:
-//
-//[source,php]
-//----
-//include::example$collection-manager.php[tag=create-collection,indent=0]
-//----
-//
-//Finally, you can drop unneeded collections and scopes:
-//
-//[source,php]
-//----
-//include::example$collection-manager.php[tag=drop-collection,indent=0]
-//
-//include::example$collection-manager.php[tag=drop-scope,indent=0]
-//
-//----
-//
-//Note that the most minimal permissions to create and drop a Scope or Collection is
-//xref:server:learn:security/roles.adoc#manage-scopes[Manage Scopes]
-//along with xref:server:learn:security/roles.adoc#data-reader[Data Reader].
-//
-//You can create users with the appropriate RBAC programmatically:
-//[source,php]
-//----
-//include::example$collection-manager.php[tag=scopeAdmin, indent=0]
-//
-//----
-//
-//You can enumerate Scopes and Collections using the `CollectionManager` and the properties of the `ScopeSpec` and `CollectionSpec` objects retrieved.
-//
-//[source,php]
-//----
-//include::example$collection-manager.php[tag=listing-scope-collection,indent=0]
-//----
+== Collection Management
+
+The `CollectionManager` interface may be used to create and delete scopes and collections from the Couchbase cluster.
+To get it, call the `Bucket::collections()` method.
+For more information, see the https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Management-CollectionManager.html[`CollectionManager` API documentation].
+
+[source,php]
+----
+include::devguide:example$php/collection-manager.php[tag=create-collection-manager,indent=0]
+----
+
+You can create a scope:
+
+[source,php]
+----
+include::devguide:example$php/collection-manager.php[tag=create-scope,indent=0]
+----
+
+You can then create a collection within that scope:
+
+[source,php]
+----
+include::devguide:example$php/collection-manager.php[tag=create-collection,indent=0]
+----
+
+Finally, you can drop unneeded collections and scopes:
+
+[source,php]
+----
+include::devguide:example$php/collection-manager.php[tags=drop-collection;drop-scope,indent=0]
+----
+
+To create and drop a scope or collection, a user needs at least the xref:server:learn:security/roles.adoc#manage-scopes[Manage Scopes] role,
+along with xref:server:learn:security/roles.adoc#data-reader[Data Reader].
+
+You can create users with the appropriate RBAC programmatically:
+
+[source,php]
+----
+include::devguide:example$php/collection-manager.php[tag=scopeAdmin,indent=0]
+----
+
+You can enumerate Scopes and Collections using the `CollectionManager` and the properties of the `ScopeSpec` and `CollectionSpec` objects retrieved.
+
+[source,php]
+----
+include::devguide:example$php/collection-manager.php[tag=listing-scope-collection,indent=0]
+----
 
 == Index Management
 
