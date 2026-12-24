@@ -65,6 +65,9 @@ In most cases your query will return more than one result, and you may be lookin
 include::devguide:example$php/query.php[tag=results]
 ----
 
+If a query fails, the SDK throws an exception, such as `ParsingFailureException` or `PlanningFailureException`.
+For what each error means, see xref:ref:error-codes.adoc[].
+
 You can also get metrics for your query.
 See the https://docs.couchbase.com/sdk-api/couchbase-php-client-3.2.2/classes/Couchbase-QueryMetaData.html#method_metrics[QueryMetaData API docs] for further details.
 
