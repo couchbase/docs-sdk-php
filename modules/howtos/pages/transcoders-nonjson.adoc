@@ -47,6 +47,23 @@ This table summarizes that information, and this more concise form will be used 
 |JSON
 |===
 
+[#choosing-which-fields-to-store]
+=== Choosing Which Fields to Store
+
+To store some properties of an object and leave out the rest, implement the https://www.php.net/manual/en/class.jsonserializable.php[`JsonSerializable` interface] in your class.
+The SDK stores the value that `jsonSerialize()` returns.
+Without this interface, `json_encode` includes the public properties of the object.
+
+This class stores `username` and `email`, and leaves out `sessionId`:
+
+[source,php]
+----
+include::devguide:example$php/transcoding.php[tag=stored-fields,indent=0]
+----
+
+When you replace a document, the new JSON becomes the whole document, so any field that you leave out is removed.
+To read or change some fields of a stored document, use xref:howtos:subdocument-operations.adoc[Sub-Document operations].
+
 == PassThruTranscoder
 The `\Couchbase\passThruEncoder` allows data to be sent "as is" to the server, applying no serialization.
 The corresponding `\Couchbase\passThruDecoder` allows data to be read "as is" from the server, applying no serialization.
