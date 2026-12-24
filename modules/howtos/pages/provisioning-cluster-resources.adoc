@@ -146,9 +146,7 @@ Finally, you can drop unneeded collections and scopes:
 
 [source,php]
 ----
-include::devguide:example$php/collection-manager.php[tag=drop-collection,indent=0]
-
-include::devguide:example$php/collection-manager.php[tag=drop-scope,indent=0]
+include::devguide:example$php/collection-manager.php[tags=drop-collection;drop-scope,indent=0]
 ----
 
 To create and drop a scope or collection, a user needs at least the xref:server:learn:security/roles.adoc#manage-scopes[Manage Scopes] role,
