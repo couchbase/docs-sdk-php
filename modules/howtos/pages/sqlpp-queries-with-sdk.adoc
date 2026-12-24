@@ -106,6 +106,21 @@ include::devguide:example$php/query.php[tag=consistentWith]
 ----
 ////
 
+== Timeout
+
+Use the `timeout` option to set how long the SDK waits for a query, in milliseconds.
+If you don't set it, the SDK uses the `queryTimeout` client setting, which is 75 seconds by default.
+
+[source,php]
+----
+include::devguide:example$php/query.php[tag=timeout]
+----
+
+When the time runs out, the SDK throws a `TimeoutException`.
+If the query is marked as readonly with `readonly(true)`, this is an `UnambiguousTimeoutException`, and no data was changed.
+For any other query it can be an `AmbiguousTimeoutException`, which means the statement might have changed data.
+Check the data before you run the statement again.
+
 == Querying at Scope Level
 
 It is possible to query off the xref:{version-server}@server:learn:data/scopes-and-collections.adoc[`Scope` level] _as of Couchbase Server release 7.0 onwards_,
