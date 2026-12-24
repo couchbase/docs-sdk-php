@@ -27,6 +27,19 @@ We recommend using OS specific utilities such as `brew`, `apt-get`, and similar 
 
 * openssl >= 1.1+
 
+* `git`
+
+* `pecl`, and the PHP development files, which include `phpize`
+
+On Ubuntu 24.04 or 26.04, install PHP and the dependencies with `apt`:
+
+[source,console]
+----
+$ sudo apt update
+$ sudo apt install php php-dev php-pear build-essential cmake git
+----
+
+The `php-pear` package provides `pecl`, and `php-dev` provides `phpize`.
 
 For more details regarding platform support refer to the xref:compatibility.adoc#os-compatibility[Compatibility page].
 
@@ -184,6 +197,17 @@ extension=couchbase
 +
 NOTE: On PHP version 7.2.0 and up, simply using the extension name is preferred.
 Previously, you might have used `couchbase.so` or `couchbase.dll`, depending on your platform.
++
+On Ubuntu, the command line and the Apache web server have separate `php.ini` files, such as `/etc/php/8.3/cli/php.ini` and `/etc/php/8.3/apache2/php.ini`.
+Add the line to the file for the command line, the web server, or both, depending on where you use the SDK.
+If you change the web server's file, restart the web server.
++
+3. Check that `couchbase` is in the list of modules that PHP loads on the command line:
++
+[source,console]
+----
+$ php -m
+----
 
 === PHP Composer
 
