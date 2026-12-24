@@ -8,9 +8,6 @@
 {description}
 Change the settings to alter how much information you collect.
 
-WARNING: the Logging implementation has changed substantially in 4.0 and is not currently fully documented.
-This will be resolved in a future 4.x release.
-
 To improve debuggability certain metrics are automatically measured and logged.
 These include slow queries, responses taking beyond a certain threshold, and orphaned responses.
 
@@ -19,71 +16,56 @@ These include slow queries, responses taking beyond a certain threshold, and orp
 Threshold logging is the recording of slow operations -- useful for diagnosing when and where problems occur in a distributed environment.
 
 === Configuring Threshold Logging
-To configure threshold logging with PHP SDK 3.x you will need to set the tracer configuration via the cluster connection string.
 
-Before setting this up, however, you must ensure that your log level is high enough to display tracing messages.
+The `ThresholdLoggingTracer` logs slow operations, and is on by default.
+It writes its reports at the `WARN` log level, so set `WARN` or a more detailed level in your `php.ini`:
 
-[source,php]
+[source,ini]
 ----
-include::devguide:example$php/threshold-logging.php[tag=logLevel]
+couchbase.log_level = WARN
 ----
 
-Next, add the tracer settings to the connection when initialising a cluster:
+See xref:howtos:collecting-information-and-logging.adoc[] for where the SDK writes its log.
+
+To change the settings, pass `ThresholdLoggingOptions` to the cluster options:
 
 [source,php]
 ----
 include::devguide:example$php/threshold-logging.php[tag=thresholdLogging]
 ----
 
-This will set our threshold for key-value operations to 10 milliseconds, and log the found operations every 3 seconds.
+This sets the threshold for key-value operations to 10 milliseconds, and logs the slow operations every 3 seconds.
 
-Here is an example that shows upserting a document that causes longer processing on the server side.
+Here is an example that upserts a large document, which takes longer than the threshold:
 
 [source,php]
 ----
 include::devguide:example$php/threshold-logging.php[tag=thresholdLongProcessing]
 ----
 
-You should expect to see output in JSON format in the logs for operations over the specified threshold (prettified for readability):
+The report is a log message that starts with `Operations over threshold:`, followed by JSON.
+Here is the report from this example, formatted for readability:
 
-[source, json]
+[source,json]
 ----
-[cb,INFO] (tracer L:149 I:1734870558) Operations over threshold: {
-   "count":5,
-   "service":"kv",
-   "top":[
-      {
-         "operation_name":"php/upsert",
-         "total_us":1584965
-      },
-      {
-         "last_local_address":"127.0.0.1:55956",
-         "last_local_id":"3918037d7eb01092/c14128c7238454cb",
-         "last_operation_id":"0x2",
-         "last_remote_address":"127.0.0.1:11210",
-         "operation_name":"upsert",
-         "server_us":153489,
-         "total_us":1479441
-      },
-      {
-         "operation_name":"php/request_encoding",
-         "total_us":78730
-      },
-      {
-         "operation_name":"php/request_encoding",
-         "total_us":75922
-      },
-      {
-         "operation_name":"php/upsert",
-         "total_us":10862
-      }
-   ]
+{
+  "count": 1,
+  "service": "kv",
+  "top": [
+    {
+      "last_server_duration_us": 0,
+      "operation_name": "upsert",
+      "total_duration_us": 215727,
+      "total_server_duration_us": 0
+    }
+  ]
 }
 ----
 
-The `count` represents the total amount of recorded items in each interval per service, which in this case is the `KV` service. You can also see more information about each item/operation in the `top` array.
+Each report covers a single service, which in this case is the key-value service.
+The `top` array holds the slowest operations, and `count` is the number of entries in it.
 
-To see all the available options for the tracing settings refer to the <<tracing_settings, Tracing Options>> section of this guide.
+For all the options and their defaults, see xref:howtos:observability-tracing.adoc#default-threshold-logging-tracer[The Default ThresholdLoggingTracer].
 
 
 == Orphaned Response Reporting
@@ -100,72 +82,68 @@ For example, if a single node is slow but the rest of the cluster is responsive,
 
 === Configuring Orphan Logging
 
-Configuring orphan logging is very similar to how we configured the threshold logging, the only difference is the property passed to the cluster connection string:
+Orphan logging is also on by default, and also uses `ThresholdLoggingOptions` and the `WARN` log level.
+This example logs a report every 5 seconds, with a maximum of 2 operations:
 
 [source,php]
 ----
 include::devguide:example$php/orphan-logging.php[tag=orphanLogging]
 ----
 
-The same code example from the threshold logging section can be used to demonstrate orphaned responses.
+To see a report, read a large document with a very short timeout:
 
 [source,php]
 ----
 include::devguide:example$php/orphan-logging.php[tag=orphanTimeout]
 ----
 
-The expected output should be something similar to the log below:
+The report is a log message that starts with `Orphan responses observed:`, followed by JSON.
+Here is a report from this example, formatted for readability:
 
-[source, json]
+[source,json]
 ----
-[cb,WARN] (tracer L:147 I:4044469160) Orphan responses observed: {
-   "count":2,
-   "service":"kv",
-   "top":[
+{
+  "kv": {
+    "top_requests": [
       {
-         "last_local_address":"127.0.0.1:55653",
-         "last_local_id":"fe4cb476e16ce16b/91c55f8ed6e3f1ae",
-         "last_operation_id":"0x6",
-         "last_remote_address":"127.0.0.1:11210",
-         "operation_name":"upsert",
-         "server_us":0,
-         "total_us":476244
+        "last_local_id": "67fad1-2626-c04e-db92-d82e883a7f3fd3",
+        "last_local_socket": "[::1]:44746",
+        "last_remote_socket": "[::1]:11210",
+        "last_server_duration_us": 0,
+        "operation_id": "0xd",
+        "operation_name": "get",
+        "total_duration_us": 1657,
+        "total_server_duration_us": 0
       },
       {
-         "last_local_address":"127.0.0.1:55653",
-         "last_local_id":"fe4cb476e16ce16b/91c55f8ed6e3f1ae",
-         "last_operation_id":"0x9",
-         "last_remote_address":"127.0.0.1:11210",
-         "operation_name":"upsert",
-         "server_us":0,
-         "total_us":173575
+        "last_local_id": "67fad1-2626-c04e-db92-d82e883a7f3fd3",
+        "last_local_socket": "[::1]:44746",
+        "last_remote_socket": "[::1]:11210",
+        "last_server_duration_us": 0,
+        "operation_id": "0xb",
+        "operation_name": "get",
+        "total_duration_us": 1271,
+        "total_server_duration_us": 0
       }
-   ]
+    ],
+    "total_count": 3
+  }
 }
 ----
 
-[#tracing_settings]
-== Tracing Options
+The `total_count` is the number of orphaned responses in the interval, and `top_requests` holds the slowest of them.
+The report covers key-value operations.
+In this example, each `total_duration_us` is close to the timeout of 1 millisecond.
 
-The table below describes all the allowed properties that can be set for tracing and their default values.
+Set these options with `ThresholdLoggingOptions`:
 
-.Allowed Tracer Properties
-[.table-merge-cells] 
-[cols="19,8,6,14"] 
+.Orphan Logging Options
+[cols="2,2,4",options="header"]
 |===
-| Key | Type | Default | Description
+| Option | Default | Description
 
-| *enable_tracing*                         | bool     |    true | Activate/deactivate end-to-end tracing.
-| *tracing_orphaned_queue_size*            | int      |     128 | Size of orphaned spans queue in default tracer.
-| *tracing_orphaned_queue_flush_interval*  | duration |    10.0 | Flush interval for orphaned spans queue in default tracer.
-| *tracing_threshold_queue_size*           | int      |     128 | Size of threshold queue in default tracer.
-| *tracing_threshold_queue_flush_interval* | duration |    10.0 | Flush interval for spans with total time over threshold in default tracer.
-| *tracing_threshold_kv*                   | duration |     0.5 | Minimum time for the tracing span of KV service to be considered by threshold tracer.
-| *tracing_threshold_query*                | duration |     1.0 | Minimum time for the tracing span of QUERY service to be considered by threshold tracer.
-| *tracing_threshold_view*                 | duration |     1.0 | Minimum time for the tracing span of VIEW service to be considered by threshold tracer.
-| *tracing_threshold_search*               | duration |     1.0 | Minimum time for the tracing span of Search service to be considered by threshold tracer.
-| *tracing_threshold_analytics*            | duration |     1.0 | Minimum time for the tracing span of ANALYTICS service to be considered by threshold tracer.
-
+| `orphanedEmitInterval` | 10 seconds | How often the SDK logs a report.
+| `orphanedSampleSize` | 64 | The maximum number of operations to list in a report.
 |===
 
-The duration properties are given in *seconds* with fractions after floating point (e.g. "2.5" is 2 seconds and 500 milliseconds).
+The interval takes a number of milliseconds.
