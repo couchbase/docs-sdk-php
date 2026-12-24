@@ -416,6 +416,23 @@ NOTE: Currently, paths cannot exceed 1024 characters, and cannot be more than 32
 // xattrs
 include::{version-common}@sdk:shared:partial$sdk-xattr-overview.adoc[tag=extended_attributes]
 
+To work with an XATTR, set `isXattr: true` on the operation.
+The following example stores the name of a reviewer in an XATTR named `audit`, and creates the XATTR if it does not exist:
+
+.Write an XATTR
+[source,php]
+----
+include::devguide:example$php/subdoc-mutatein.php[tag=xattrWrite]
+----
+
+To read the XATTR, set `isXattr: true` on the lookup:
+
+.Read an XATTR
+[source,php]
+----
+include::devguide:example$php/subdoc-mutatein.php[tag=xattrRead]
+----
+
 
 == XDCR
 

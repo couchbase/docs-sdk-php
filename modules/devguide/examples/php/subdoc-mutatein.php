@@ -19,6 +19,20 @@ $result = $collection->mutateIn("hotel_1368", [
 ]);
 // #end::mutateInUpsert[]
 
+// #tag::xattrWrite[]
+$result = $collection->mutateIn("hotel_1368", [
+    new \Couchbase\MutateUpsertSpec("audit.reviewed_by", "jsmith", isXattr: true, createPath: true)
+]);
+// #end::xattrWrite[]
+
+// #tag::xattrRead[]
+$result = $collection->lookupIn("hotel_1368", [
+    new \Couchbase\LookupGetSpec("audit.reviewed_by", isXattr: true)
+]);
+printf("Reviewed by: %s\n", $result->content(0));
+// Reviewed by: jsmith
+// #end::xattrRead[]
+
 // #tag::mutateInInsert[]
 $result = $collection->mutateIn("hotel_1368", [
     new \Couchbase\MutateInsertSpec("email", "hotel1368@example.com")
