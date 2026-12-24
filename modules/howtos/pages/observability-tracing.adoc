@@ -1,204 +1,165 @@
 = Request Tracing
 :description: Collecting information about an individual request and its response is an essential feature of every observability stack.
+:page-toclevels: 2
 
 [abstract]
 {description}
+Tracing shows how long each operation takes and, with OpenTelemetry, how long each request to the server takes.
 
-To give insight into a request/response flow, the SDK provides a `RequestTracer` interface and ships with both a default implementation as well as modules that can feed the traces to external systems (including OpenTelemetry).
+By default, the SDK logs the slowest operations at a regular interval, with the `ThresholdLoggingTracer`.
+You can also send a trace of every operation to OpenTelemetry.
 
 
-== The Default ThresholdRequestTracer
+[#default-threshold-logging-tracer]
+== The Default ThresholdLoggingTracer
 
-By default, the SDK will emit information about requests that are over a configurable threshold every 10 seconds. 
-Note that if no requests are over the threshold then no event / log will be emitted.
+The `ThresholdLoggingTracer` is on by default.
+Every 10 seconds, it logs the operations that took longer than the threshold for their service.
+When every operation is within its threshold, it logs nothing.
 
-It is possible to customize this behavior by modifying the configuration:
+It writes the report at the `WARN` log level, so set `WARN` or a more detailed level in your `php.ini`:
 
-[source,scala]
+[source,ini]
 ----
-include::devguide:example$scala/Tracing.scala[tag=tracing-configure,indent=0]
+couchbase.log_level = WARN
 ----
 
-In this case the emit interval is one minute and Key/Value requests will only be considered if their latency is greater or equal than two seconds.
+See xref:howtos:collecting-information-and-logging.adoc[] for where the SDK writes its log.
 
-The JSON blob emitted looks similar to the following (prettified here for readability):
+This example changes the interval to 1 minute, and the threshold for key-value operations to 2 seconds:
+
+[source,php]
+----
+include::devguide:example$php/observability.php[tag=tracing-configure,indent=0]
+----
+
+The report is a log message that starts with `Operations over threshold:`, followed by JSON.
+Here is a report from a script that set `keyValueThreshold` to 0 and `thresholdSampleSize` to 2, formatted for readability:
 
 [source,json]
 ----
-[
-   {
-      "top":[
-         {
-            "operation_name":"GetRequest",
-            "server_us":2,
-            "last_local_id":"E64FED2600000001/00000000EA6B514E",
-            "last_local_address":"127.0.0.1:51807",
-            "last_remote_address":"127.0.0.1:11210",
-            "last_dispatch_us":2748,
-            "last_operation_id":"0x9",
-            "total_us":324653
-         },
-         {
-            "operation_name":"GetRequest",
-            "server_us":0,
-            "last_local_id":"E64FED2600000001/00000000EA6B514E",
-            "last_local_address":"127.0.0.1:51807",
-            "last_remote_address":"127.0.0.1:11210",
-            "last_dispatch_us":1916,
-            "last_operation_id":"0x1b692",
-            "total_us":2007
-         }
-      ],
-      "service":"kv",
-      "count":2
-   }
-]
+{
+  "count": 2,
+  "service": "kv",
+  "top": [
+    {
+      "last_server_duration_us": 0,
+      "operation_name": "get",
+      "total_duration_us": 6972,
+      "total_server_duration_us": 0
+    },
+    {
+      "last_server_duration_us": 0,
+      "operation_name": "get",
+      "total_duration_us": 5270,
+      "total_server_duration_us": 0
+    }
+  ]
+}
 ----
 
-For each service (e.g. Key-Value or Query), an entry exists in the outer JSON array. 
-The top N (10 by default) slowest operations are collected and displayed, sorted by the total duration. 
-This promotes quick visibility of the "worst offenders", and more efficient troubleshooting.
+Each report covers a single service.
+The `top` array holds the slowest operations, slowest first, and `count` is the number of entries in it.
+Each entry has the name of the operation, and the total time that it took in microseconds.
 
-Please note that in future releases this format is planned to change for easier readability, 
-so we do not provide any stability guarantees on the logging output format and it might change between minor versions.
+Set these options with `ThresholdLoggingOptions`:
 
-A new, yet to be stabilized, format can be enabled by setting the `com.couchbase.thresholdRequestTracerNewOutputFormat` system property to `true`. 
-More information will be provided as we get closer to stabilization.
+.ThresholdLoggingOptions
+[cols="2,2,4",options="header"]
+|===
+| Option | Default | Description
+
+| `thresholdEmitInterval` | 10 seconds | How often the `ThresholdLoggingTracer` logs a report.
+| `thresholdSampleSize` | 64 | The maximum number of operations to report for each service in an interval.
+| `keyValueThreshold` | 500 milliseconds | The threshold for key-value operations.
+| `queryThreshold` | 1 second | The threshold for queries.
+| `searchThreshold` | 1 second | The threshold for Search requests.
+| `analyticsThreshold` | 1 second | The threshold for Analytics queries.
+| `viewThreshold` | 1 second | The threshold for view queries.
+|===
+
+The interval and the thresholds take a number of milliseconds.
+To turn off tracing, call `enableTracing(false)` on the `ClusterOptions`.
 
 
+[#opentelemetry-integration]
 == OpenTelemetry Integration
 
-The built-in tracer is great if you do not have a centralized monitoring system, but if you already plug into the OpenTelemetry ecosystem we want to make sure to provide first-class support.
+To send traces to OpenTelemetry, wrap an OpenTelemetry tracer provider in `OpenTelemetryRequestTracer`, and pass it to the cluster options in place of the `ThresholdLoggingTracer`.
+The examples export spans with the OpenTelemetry Protocol (OTLP), which receivers such as the OpenTelemetry Collector and Jaeger accept.
 
-=== OpenTelemetry Setup
-There are many ways to configure OpenTelemetry.
-The first thing to consider is where your application should send the OpenTelemetry spans.
-They can be sent directly to a tracing tool like Zipkin or Jaegar.
-But a popular choice is to instead send to the https://opentelemetry.io/docs/collector/getting-started/[OpenTelemetry collector], which can perform some span processing (such as batching) before sending on to your tracing tool.
+=== Add the Dependencies
 
-This minimal OpenTelemetry Collector configuration file will simply log all spans to console, to sanity check that your application is outputting spans to the collector:
-
-[source,yaml]
-----
-receivers:
-  otlp:
-    protocols:
-      grpc:
-
-exporters:
-  logging:
-    logLevel: debug
-
-service:
-  pipelines:
-    traces:
-      receivers: [otlp]
-      processors: []
-      exporters: [logging]
-    metrics:
-      receivers: [otlp]
-      processors: []
-      exporters: [logging]
-----
-
-Save this to a file `config.yaml` and run the collector with:
+Install the `couchbase-opentelemetry` package, the OpenTelemetry SDK, and an HTTP client:
 
 [source,console]
 ----
-`otelcol --config config.yaml
+$ composer require couchbase/couchbase-opentelemetry open-telemetry/sdk symfony/http-client nyholm/psr7
 ----
 
-=== Application Setup
+The package needs PHP 8.2 or later.
+The exporter sends its requests with an HTTP client that you choose, here `symfony/http-client` with `nyholm/psr7`.
 
-Include an additional dependency which provides the interoperability code:
+Load the Composer autoloader with `require 'vendor/autoload.php';`, and import these classes:
 
-[source,sbt]
+[source,php]
 ----
-libraryDependencies += "com.couchbase.client" % "tracing-opentelemetry" % "0.3.4"
-
-libraryDependencies += "io.opentelemetry" % "opentelemetry-sdk" % "1.1.0"
-libraryDependencies += "io.opentelemetry" % "opentelemetry-exporter-zipkin" % "1.1.0"
-libraryDependencies += "io.opentelemetry" % "opentelemetry-exporter-otlp" % "1.1.0"
-libraryDependencies += "io.grpc" % "grpc-netty" % "1.35.0"
+include::devguide:example$php/observability.php[tag=tracing-otel-imports,indent=0]
 ----
 
-Before starting, here are all imports used in the following examples:
+=== Create the Exporter and the Tracer Provider
 
-[source,scala]
-----
-include::devguide:example$scala/Tracing.scala[tag=imports,indent=0]
-----
+The span processor passes finished spans to the exporter in batches.
+The `service.name` attribute identifies your application in the tracing backend:
 
-Now, you can configure an OpenTelemetry `TracerProvider`.  
-We are using the OTLP GRPC exporter, which the OpenTelemetry Collector is configured to listen for:
-
-[source,scala]
+[source,php]
 ----
-include::devguide:example$scala/Tracing.scala[tag=otel-configure,indent=0]
+include::devguide:example$php/observability.php[tag=tracing-otel-provider,indent=0]
 ----
 
-Once the OpenTelemetry `TracerProvider` is set up, it can be wrapped into a Couchbase `RequestTracer` and passed into the environment:
+=== Connect to the Cluster
 
-[source,scala]
+Pass the tracer to the cluster options:
+
+[source,php]
 ----
-include::devguide:example$scala/Tracing.scala[tag=otel-use,indent=0]
+include::devguide:example$php/observability.php[tag=tracing-otel-connect,indent=0]
 ----
 
-At this point, all spans will be sent into the OpenTelemetry collector.  
-Once you are performing operations, you should see the collector (if it's using the configuration above) outputting spans to console:
-```
-Span #510
-    Trace ID       : 3a2e0be43ba961d0fa5220aa4e198a6c
-    Parent ID      :
-    ID             : 137a0adf88b8e798
-    Name           : upsert
-    Kind           : SPAN_KIND_INTERNAL
-    Start time     : 2021-04-29 10:57:50.3517228 +0100 BST
-    End time       : 2021-04-29 10:57:50.3531412 +0100 BST
-    Status code    : STATUS_CODE_UNSET
-    Status message :
-Attributes:
-     -> db.name: STRING(default)
-     -> db.couchbase.service: STRING(kv)
-     -> db.operation: STRING(upsert)
-     -> db.system: STRING(couchbase)
-     -> db.couchbase.collection: STRING(_default)
-     -> db.couchbase.scope: STRING(_default)
-```
+The SDK creates a span for each operation, with the name of the operation, such as `get`.
+Each request to the server is a child span named `dispatch_to_server`.
 
+[#parent-spans]
 === Parent Spans
 
-If you want to set a parent for an SDK request, you can do it in the respective `*Options` for any operation.
-Just call `OpenTelemetryRequestSpan.wrap` to wrap your OpenTelemetry span into a Couchbase span:
+To make an operation part of a trace in your application, wrap your own span in `OpenTelemetryRequestSpan`, and pass it to `parentSpan` in the options of the operation:
 
-[source,scala]
+[source,php]
 ----
-include::devguide:example$scala/Tracing.scala[tag=otel-options,indent=0]
-----
-
-
-== OpenTracing Integration
-
-In addition to OpenTelemetry, we also provide support for OpenTracing for legacy systems which have not yet migrated to OpenTelemetry. 
-Note that we still recommend migrating eventually since OpenTracing has been sunsetted.
-
-You need to include the `tracing-opentracing` module:
-
-[source,sbt]
-----
-libraryDependencies += "com.couchbase.client" % "tracing-opentracing" % "0.3.4"
+include::devguide:example$php/observability.php[tag=tracing-otel-parent,indent=0]
 ----
 
-And then wrap the OpenTracing `Tracer`:
+The `get` span is then a child of the `read-hotel` span.
+This example reads a document from the `travel-sample` bucket.
 
-[source,scala]
+=== Flush the Spans Before Exit
+
+Shut down the tracer provider at the end of the script, so that the last spans are exported:
+
+[source,php]
 ----
-val tracer: RequestTracer = OpenTracingRequestTracer.wrap(tracer)
-
-// Use the RequestTracer
-val config: Try[ClusterEnvironment] = ClusterEnvironment.builder
-  .requestTracer(tracer)
-  .build
+include::devguide:example$php/observability.php[tag=tracing-otel-flush,indent=0]
 ----
 
-OpenTracing spans can be wrapped with `OpenTracingRequestSpan.wrap` and passed as parent spans to all SDK operations, in the same way as with OpenTelemetry.
+[#opentelemetry-troubleshooting]
+=== OpenTelemetry Troubleshooting
+
+* The example exports spans with OTLP over HTTP, to port 4318.
+Check that your receiver accepts OTLP over HTTP and that the port is open.
+* `BatchSpanProcessor` exports spans in batches.
+Shut down the tracer provider before the script ends, as in the example.
+* `AlwaysOnSampler` exports every span.
+To send fewer spans to the receiver, use a sampler such as `new TraceIdRatioBasedSampler(0.01)`, which exports 1% of traces.
+Import the class from `OpenTelemetry\SDK\Trace\Sampler`.
+* To see the spans that your application sends, export them to an OpenTelemetry Collector that has a `debug` exporter.
+The Collector configuration in xref:howtos:observability-metrics.adoc#testing[Metrics Reporting] does this: run `docker logs otel` to read the spans.
