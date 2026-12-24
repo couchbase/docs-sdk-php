@@ -222,6 +222,8 @@ include::{version-common}@sdk:shared:partial$managing-connections.adoc[tag=boots
 Collections allow Documents to be grouped by purpose or theme, according to specified _Scope_.
 Our Travel Sample bucket has separate scopes for inventory (flights, etc.), and for tenants (different travel agents).
 
+include::{version-common}@sdk:shared:partial$start-using-sdk.adoc[tag=collection-limits]
+
 Here we refer to the `users` collection within the `tenant_agent_00` scope from the Travel Sample bucket as an example, but you may replace this with your own data.
 
 [source,php]

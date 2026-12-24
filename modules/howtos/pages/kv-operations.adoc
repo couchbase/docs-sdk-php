@@ -317,6 +317,8 @@ See the https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbas
 CAUTION: This feature is marked xref:project-docs:compatibility.adoc#interface-stability[_Uncommitted_].
 Expect a promotion to _Committed_ API in a future minor release.
 
+include::{version-common}@sdk:shared:partial$start-using-sdk.adoc[tag=collection-limits]
+
 Here is an example showing an upsert in the `users` collection, which lives in the `travel-sample.tenant_agent_00` keyspace:
 
 [source,php]
