@@ -60,6 +60,17 @@ nodeA.example.com,nodeB.example.com
 127.0.0.1?network=external&key_value_timeout=10s
 ----
 
+Mutation tokens are enabled by default.
+They're needed for queries that use `consistentWith`.
+To save a small amount of network traffic when you do not need them, set the `enable_mutation_tokens` parameter to `false`:
+
+.Connection string with mutation tokens turned off
+----
+127.0.0.1?enable_mutation_tokens=false
+----
+
+You can also call `enableMutationTokens(false)` on `ClusterOptions`.
+
 // The full list of recognized parameters is documented in the client settings reference.
 
 A connection string may optionally be prefixed by either `"couchbase://"` or, for TLS, `"couchbases://"`. 
@@ -281,6 +292,14 @@ Also, if you pass in more than one node, DNS SRV bootstrap will not be initiated
 ----
 INFO: DNS SRV enabled, but less or more than one seed node given.
 Proceeding with normal bootstrap.
+----
+
+If you do not use DNS SRV records, you can turn off the lookup.
+This also stops the SDK logging a message when it finds no records:
+
+[source,php]
+----
+include::devguide:example$php/managing-connections.php[tag=dnssrv-off,indent=0]
 ----
 
 // WaitUntilReady section to be added once it is in the SDK - PCBC-695 

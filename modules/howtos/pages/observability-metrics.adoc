@@ -1,144 +1,248 @@
 = Metrics Reporting
 :description: Individual request tracing presents a very specific (though isolated) view of the system.
+:page-toclevels: 2
 
 [abstract]
 {description}
+Metrics add the aggregated view: the number of operations that your application runs, and how long they take.
 
-In addition, it also makes sense to capture information that aggregates request data (i.e. requests per second),
-but also data which is not tied to a specific request at all (i.e. resource utilization).
-
-The deployment situation itself is similar to the request tracer: either applications already have a metrics infrastructure in place or they don’t.
-The difference is that exposing some kind of metrics is much more common than request based tracing,
-because most production deployments at least monitor CPU and memory usage (e.g. through JMX).
-
-Metrics broadly fall into the following categories:
-
-* Request/Response Metrics (such as requests per second).
-* SDK Metrics (such as how many open collections, various queue lengths).
-* System Metrics (such as CPU usage or garbage collection performance).
-
-Right now only the first category is implemented by the SDK; more are planned.
+By default, the SDK logs a summary of these metrics at a regular interval, with the `LoggingMeter`.
+You can also send the metrics to OpenTelemetry, and from there to a metrics backend such as Prometheus.
 
 
-== The Default AggregatingMeter
-[.status]#Developer Preview#
+[#default-logging-meter]
+== The Default LoggingMeter
 
-Before starting, here are all imports used in the following examples:
+The `LoggingMeter` is on by default, and logs a report every 10 minutes.
+It writes the report at the `INFO` log level, so set that level in your `php.ini`:
 
-[source,scala]
+[source,ini]
 ----
-include::devguide:example$scala/Metrics.scala[tag=imports,indent=0]
+couchbase.log_level = INFO
 ----
 
-The default implementation aggregates and logs request and response metrics.
-Since the feature is in developer preview, you need to manually enable it on the environment:
+See xref:howtos:collecting-information-and-logging.adoc[] for where the SDK writes its log.
 
-[source,scala]
-----
-include::devguide:example$scala/Metrics.scala[tag=metrics-enable,indent=0]
-----
-
-By default the metrics will be emitted every 10 minutes, but you can customize the emit interval as well:
-
-[source,scala]
-----
-include::devguide:example$scala/Metrics.scala[tag=metrics-enable-custom,indent=0]
-----
-
-Once enabled, there is no further configuration needed.
-The `AggregatingMeter` will emit the collected request statistics every interval.
-A possible report looks like this (prettified for better readability):
+The report is a log message that starts with `Metrics:`, followed by JSON.
+The SDK also logs a report when the connection to the cluster closes.
+Here is a report from an application that ran 100 `get` operations and a query, formatted for readability:
 
 [source,json]
 ----
 {
-   "meta":{
-      "emit_interval_s":10
-   },
-   "query":{
-      "127.0.0.1":{
-         "total_count":9411,
-         "percentiles_us":{
-            "50.0":544.767,
-            "90.0":905.215,
-            "99.0":1589.247,
-            "99.9":4095.999,
-            "100.0":100663.295
-         }
+  "meta": {
+    "emit_interval_s": 600
+  },
+  "operations": {
+    "kv": {
+      "get": {
+        "percentiles_us": {
+          "50.0": 1028,
+          "90.0": 1913,
+          "99.0": 4731,
+          "99.9": 6987,
+          "100.0": 6987
+        },
+        "total_count": 100
       }
-   },
-   "kv":{
-      "127.0.0.1":{
-         "total_count":9414,
-         "percentiles_us":{
-            "50.0":155.647,
-            "90.0":274.431,
-            "99.0":544.767,
-            "99.9":1867.775,
-            "100.0":574619.647
-         }
+    },
+    "query": {
+      "query": {
+        "percentiles_us": {
+          "50.0": 5411,
+          "90.0": 5411,
+          "99.0": 5411,
+          "99.9": 5411,
+          "100.0": 5411
+        },
+        "total_count": 1
       }
-   }
+    }
+  }
 }
 ----
 
-Each report contains one object for each service that got used and is further separated on a per-node basis so they can be analyzed in isolation.
+The `operations` object has an entry for each service that the application used, with the operations on that service.
+Each operation has the number of times it ran since the last report, and percentiles of its duration in microseconds.
+For reports logged at the regular interval, divide `total_count` by `emit_interval_s` to calculate operations per second.
 
-For each service / host combination, a total amount of recorded requests is reported, as well as percentiles from a histogram in microseconds.
-The meta section on top contains information such as the emit interval in seconds, so tooling can later calculate numbers like requests per second.
-
-The `AggregatingMeter` can be configured on the environment as shown above.
-The following table shows the currently available properties:
-
-.AggregatingMeterConfig Properties
-[options="header"]
-[cols="4,3,8"]
-|===
-| Property       | Default | Description
-
-| `enabled`   | false | If the `AggregatingMeter` should be enabled.
-
-| `emitInterval` | 600 seconds | The interval where found orphans are emitted.
-|===
+To turn off metrics, call `enableMetrics(false)` on the `ClusterOptions`.
 
 
+[#opentelemetry-integration]
 == OpenTelemetry Integration
-[.status]#Developer Preview#
 
-The SDK supports plugging in any `OpenTelemetry` metrics consumer instead of using the default `AggregatingMeter`.
-To do this, first you need to add an additional dependency to your application:
+To send metrics to OpenTelemetry, wrap an OpenTelemetry meter provider in `OpenTelemetryMeter`, and pass it to the cluster options in place of the `LoggingMeter`.
 
-[source,sbt]
+=== Add the Dependencies
+
+Install the `couchbase-opentelemetry` package, the OpenTelemetry SDK, and an HTTP client:
+
+[source,console]
 ----
-libraryDependencies += "com.couchbase.client" % "metrics-opentelemetry" % "0.1.4"
-----
-
-Now you can initialise the SDK with OpenTelemetry:
-
-[source,scala]
-----
-include::devguide:example$scala/Metrics.scala[tag=metrics-otel,indent=0]
+$ composer require couchbase/couchbase-opentelemetry open-telemetry/sdk symfony/http-client nyholm/psr7
 ----
 
+The package needs PHP 8.2 or later.
+The exporter sends its requests with an HTTP client that you choose, here `symfony/http-client` with `nyholm/psr7`.
 
-== Micrometer Integration
-[.status]#Developer Preview#
+Load the Composer autoloader with `require 'vendor/autoload.php';`, and import these classes:
 
-In addition to OpenTelemetry, we also provide a module so you can hook up the SDK metrics to Micrometer.
-
-[source,xml]
+[source,php]
 ----
-libraryDependencies += "com.couchbase.client" % "metrics-micrometer" % "0.1.0"
-----
-
-In addition to the facade you also need to include your micrometer implementation of choice.
-Once you've created the a Micrometer `MeterRegistry`, you need to wrap it and pass it into the environment:
-
-[source,scala]
-----
-   val config: Try[ClusterEnvironment] = ClusterEnvironment.builder
-      .meter(MicrometerMeter.wrap(meterRegistry))
-      .build
+include::devguide:example$php/observability.php[tag=metrics-otel-imports,indent=0]
 ----
 
-At this point the metrics are hooked up to Micrometer and will be reported as `cb.requests` (as a `Counter`) and `cb.responses` (as a `DistributionSummary`).
+=== Create the Exporter and the Reader
+
+The exporter sends metrics with the OpenTelemetry Protocol (OTLP), and the reader passes the metrics to it:
+
+[source,php]
+----
+include::devguide:example$php/observability.php[tag=metrics-otel-exporter,indent=0]
+----
+
+[#histogram-boundaries]
+=== Set the Histogram Boundaries
+
+The SDK records durations in seconds, and most operations take milliseconds or less.
+Set boundaries that match, so that the percentiles you calculate from the histogram are meaningful:
+
+[source,php]
+----
+include::devguide:example$php/observability.php[tag=metrics-otel-view,indent=0]
+----
+
+=== Create the Meter Provider
+
+The meter provider combines the view and the reader.
+The `service.name` attribute identifies your application in the metrics backend:
+
+[source,php]
+----
+include::devguide:example$php/observability.php[tag=metrics-otel-provider,indent=0]
+----
+
+=== Connect to the Cluster
+
+Pass the meter to the cluster options:
+
+[source,php]
+----
+include::devguide:example$php/observability.php[tag=metrics-otel-connect,indent=0]
+----
+
+=== Run Operations
+
+The SDK now records a measurement for every operation.
+This example reads a document from the `travel-sample` bucket:
+
+[source,php]
+----
+include::devguide:example$php/observability.php[tag=metrics-otel-operations,indent=0]
+----
+
+=== Export the Metrics
+
+The reader exports metrics when you flush or shut down the meter provider.
+Shut it down at the end of the script:
+
+[source,php]
+----
+include::devguide:example$php/observability.php[tag=metrics-otel-flush,indent=0]
+----
+
+In a long-running script, call `$meterProvider->forceFlush()` at a regular interval as well.
+
+[#exported-metric]
+=== The Exported Metric
+
+The SDK exports the `db.client.operation.duration` histogram, which holds the duration of each operation in seconds.
+It has these attributes:
+
+.Attributes of `db.client.operation.duration`
+[cols="2,3",options="header"]
+|===
+| Attribute | Description
+
+| `db.system.name` | Always `couchbase`.
+| `couchbase.service` | The service that handled the operation, such as `kv` or `query`.
+| `db.operation.name` | The operation, such as `get`, `upsert`, or `query`.
+| `db.namespace` | The bucket, for operations on a bucket.
+| `couchbase.scope.name` | The scope, for operations on a scope or collection.
+| `couchbase.collection.name` | The collection, for operations on a collection.
+| `couchbase.cluster.name`, `couchbase.cluster.uuid` | The cluster, when the server reports its name and UUID.
+| `error.type` | The error, for operations that failed.
+|===
+
+[#testing]
+=== Testing
+
+To test the setup on your own machine, run the https://opentelemetry.io/docs/collector/[OpenTelemetry Collector] and Prometheus in Docker.
+
+Create a file named `otel.yaml`:
+
+[source,yaml]
+----
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: '0.0.0.0:4318'
+
+exporters:
+  debug:
+    verbosity: detailed
+  prometheus:
+    endpoint: '0.0.0.0:10000'
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      exporters: [prometheus, debug]
+    traces:
+      receivers: [otlp]
+      exporters: [debug]
+----
+
+Create a file named `prometheus.yaml`:
+
+[source,yaml]
+----
+scrape_configs:
+  - job_name: 'otel-collector'
+    scrape_interval: 1s
+    static_configs:
+      - targets: ['otel:10000']
+----
+
+Start the Collector and Prometheus:
+
+[source,console]
+----
+docker network create shared
+docker run -d --rm --name otel --network shared -p 4318:4318 -v "${PWD}/otel.yaml:/etc/otel-local-config.yaml" otel/opentelemetry-collector --config /etc/otel-local-config.yaml
+docker run -d --rm --name prometheus --network shared -p 9090:9090 -v "${PWD}/prometheus.yaml:/etc/prometheus/prometheus.yml" prom/prometheus
+----
+
+* The containers share a network, so Prometheus reaches the Collector by its container name.
+* The application sends metrics to the Collector over OTLP/HTTP, on port 4318.
+* Prometheus collects the metrics from the Collector, on port 10000.
+
+Now run your script.
+
+Then check each step:
+
+. Run `docker logs otel`.
+The `debug` exporter logs each `db.client.operation.duration` metric that the Collector receives.
+. Open the Prometheus UI at http://localhost:9090 and query `db_client_operation_duration_seconds_count`.
+Prometheus adds the unit to the metric name, and replaces the dots in names with underscores.
+. In an application that keeps running and exporting metrics, query the 99th percentile of the duration of each operation, in seconds:
++
+[source,promql]
+----
+histogram_quantile(0.99, sum by (le, db_operation_name) (rate(db_client_operation_duration_seconds_bucket[5m])))
+----
+
+If a query returns no data, open http://localhost:9090/api/v1/targets to check that Prometheus can reach the Collector.

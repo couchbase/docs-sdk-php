@@ -27,13 +27,11 @@ We will perform an FTS query here - see the xref:vector-searching-with-sdk.adoc[
 
 == Examples
 
-For the purposes of the below examples we will use the Travel Sample bucket with the below Search index
-(dynamic mapping for type `hotel`).
+The examples search an index called `travel-sample-index`.
 
-[source,json]
-----
-include::devguide:example$php/search.php[tag=indexdefinition]
-----
+:search-index: travel-sample-index
+
+include::{version-common}@sdk:shared:partial$search-index-prerequisites.adoc[]
 
 Search queries are executed at Cluster level (not bucket or collection). As of Couchbase Server 6.5+ they do also not
 require a bucket to be opened first. 
@@ -48,7 +46,7 @@ include::devguide:example$php/search.php[tag=matchquery]
 
 All simple query types are created in the same manner, although some have additional properties, which can be seen in
 common query type descriptions. 
-Couchbase FTS's xref:{version-server}@server:fts:fts-query-types.adoc[range of query types] enable
+Couchbase FTS's xref:{version-server}@server:search:search-request-params.adoc#query-object[range of query types] enable
 powerful searching using multiple options, to ensure results are just within the range wanted. 
 Here is a numeric range query that looks for hotels with `"Cleanliness"` ratings higher than `5`:
 
@@ -100,6 +98,8 @@ foreach ($res->rows() as $row) {
 
 Facets can only be accessed once `Close` has been called on rows.
 
+This example searches a global index called `beer-search` on the `beer-sample` bucket, with the `type`, `name`, `updated`, and `abv` fields indexed.
+
 [source,php]
 ----
 include::devguide:example$php/search-facets.php[tag=iteratingfacets]
@@ -141,7 +141,7 @@ include::devguide:example$php/search.php[tag=consistency]
 
 == Further Reading
 
-* More details on Search Queries can be found xref:{version-server}@server:fts:fts-query-types.adoc[in the Server docs].
+* More details on Search Queries can be found xref:{version-server}@server:search:search-request-params.adoc#query-object[in the Server docs].
 * More information can be found in the API docs for 
 https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-Cluster.html#method_searchQuery[searchQuery^] and 
 https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-SearchResult.html[SearchResult^].

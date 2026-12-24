@@ -6,6 +6,7 @@ use Couchbase\ClusterOptions;
 use Couchbase\Cluster;
 use Couchbase\TransactionsConfiguration;
 use Couchbase\TransactionAttemptContext;
+use Couchbase\TransactionOptions;
 use Couchbase\TransactionQueryOptions;
 use Couchbase\DurabilityLevel;
 use Couchbase\QueryOptions;
@@ -101,6 +102,19 @@ $cluster->transactions()->run(
   }
 );
 // end::create-simple[]
+
+echo "\nRunning: per-transaction configuration example\n";
+// tag::config-per-transaction[]
+$transaction_options = new TransactionOptions();
+$transaction_options->durabilityLevel(DurabilityLevel::PERSIST_TO_MAJORITY, null);
+
+$cluster->transactions()->run(
+  function (TransactionAttemptContext $ctx) {
+    // Your transaction logic
+  },
+  $transaction_options
+);
+// end::config-per-transaction[]
 
 echo "\nRunning: examples\n";
 // tag::examples[]

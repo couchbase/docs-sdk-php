@@ -7,13 +7,16 @@ $opts->credentials("Administrator", "password");
 $cluster = new Cluster("couchbase://localhost", $opts);
 $collection = $cluster->bucket("travel-sample")->scope("tenant_agent_00")->collection("users");
 
-printf("Creating customer123 document\n");
-$customer123 = json_decode(file_get_contents("customer123.json"));
-$collection->upsert("customer123", $customer123);
-printf("Created customer123 document\n");
+printf("Creating hotel_1368 document\n");
+$hotel1368 = json_decode(file_get_contents("hotel_1368.json"));
+$collection->upsert("hotel_1368", $hotel1368);
+printf("Created hotel_1368 document\n");
 
 // #tag::mutateInConcurrent[]
-$operations = [new \Couchbase\MutateArrayAppendSpec("purchases.complete", [999]), new \Couchbase\MutateArrayAppendSpec("purchases.complete", [998])];
+$operations = [
+    new \Couchbase\MutateArrayAppendSpec("public_likes", ["Ann Smith"]),
+    new \Couchbase\MutateArrayAppendSpec("reviews", [["author" => "Nedra Cronin", "content" => "Very nice hotel"]])
+];
 $pids = [];
 
 for ($i = 0; $i < count($operations); $i++) {
@@ -39,7 +42,7 @@ function concurrent_mutatein($op) {
     $cluster = new Cluster("couchbase://localhost", $opts);
     $collection = $cluster->bucket("travel-sample")->scope("tenant_agent_00")->collection("users");
 
-    $result = $collection->mutateIn("customer123", [
+    $result = $collection->mutateIn("hotel_1368", [
         $op
     ]);
 }

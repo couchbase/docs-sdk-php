@@ -73,6 +73,12 @@ printf("Execution Time: %d\n", $res->metaData()->metrics()['executionTime']);
 //
 //printf("Execution Time: %d\n", $res->metaData()->metrics()['executionTime']);
 
+// tag::timeout[]
+$options = new QueryOptions();
+$options->timeout(10000);
+$result = $cluster->query('SELECT x.* FROM `travel-sample`.inventory.hotel x WHERE x.`country`="France" LIMIT 10;', $options);
+// end::timeout[]
+
 // tag::scope-level-query[]
 $opts = new QueryOptions();
 $opts->namedParameters(['country' => "France"]);

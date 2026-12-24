@@ -21,6 +21,7 @@ function main()
     sleep(2); // Give user creation some time to settle before getAllUsers() call.
     getAllUsers($userMgr);
     userOperations();
+    changePassword();
 }
 
 function createUser($userMgr)
@@ -99,6 +100,26 @@ function userOperations()
         print_r($row);
     }
     # end::user-operations[]
+}
+
+function changePassword()
+{
+    # tag::change-password[]
+    $newPassword = "new-test-passw0rd!";
+
+    $options = new ClusterOptions();
+    $options->credentials("test-user", "test-passw0rd!");
+    $userCluster = new Cluster("couchbase://localhost", $options);
+
+    $userCluster->users()->changePassword($newPassword);
+    $userCluster->disconnect();
+
+    # Give the new password a moment to apply, then connect again.
+    sleep(1);
+    $options = new ClusterOptions();
+    $options->credentials("test-user", $newPassword);
+    $userCluster = new Cluster("couchbase://localhost", $options);
+    # end::change-password[]
 }
 
 main();

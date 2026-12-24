@@ -58,6 +58,22 @@ Or install from the Couchbase repository:
 $ pecl install https://packages.couchbase.com/clients/php/couchbase-{sdk_current_version}.tgz
 ----
 
+On Linux, if you installed PHP with your operating system's package manager, such as `apt`, you may need root permissions to install the SDK.
+Without them, `pecl` stops with this error:
+
+----
+Cannot install, php_dir for channel "pecl.php.net" is not writeable by the current user
+----
+
+Run the command with `sudo`:
+
+[source,console]
+----
+$ sudo pecl install couchbase
+----
+
+You do not need to change the owner of the PHP directory.
+
 Then follow the <<post-installation,post-installation steps>>.
 
 [IMPORTANT]
@@ -194,6 +210,57 @@ To add Couchbase to your project's dependency list, simply update your `composer
 ----
 
 Run `composer update` to lock the change in the generated `composer.lock` file.
+
+[#without-composer]
+=== Using the SDK Without Composer
+
+The SDK has 2 parts: the `couchbase` extension, and a library of PHP classes such as `Couchbase\Cluster`.
+If you do not use Composer, load the classes with the autoloader script that the SDK provides, `Couchbase/autoload.php`.
+
+Where to find the script depends on how you installed the extension:
+
+[cols="1,2"]
+|===
+|Installed With |Location of the Script
+
+|`pecl`
+|`Couchbase/autoload.php` in the PHP Extension and Application Repository (PEAR) directory.
+Run `pecl config-get php_dir` to find the directory.
+
+|A Windows binary package
+|`Couchbase\autoload.php` in the extracted package.
+Keep the whole `Couchbase` folder.
+
+|`apk` on Alpine Linux
+|Get the PHP files from the SDK's repository, as shown in the following example.
+|===
+
+For Alpine Linux, clone the tag that matches the version of the installed extension:
+
+[source,console,subs="+attributes"]
+----
+$ php83 -r 'echo phpversion("couchbase"), PHP_EOL;'
+{sdk_current_version}
+$ git clone --depth 1 --branch {sdk_current_version} https://github.com/couchbase/couchbase-php-client.git
+----
+
+The script is `couchbase-php-client/Couchbase/autoload.php`, in the directory where you ran `git clone`.
+
+Load the script before you use any Couchbase class.
+Replace the path in this example with the full path to the script on your system:
+
+[source,php]
+----
+<?php
+
+require_once '/usr/share/php/Couchbase/autoload.php';
+
+use Couchbase\Cluster;
+use Couchbase\ClusterOptions;
+----
+
+The PHP files and the extension have to come from the same release.
+When you upgrade the extension, upgrade the PHP files too.
 
 [#containers]
 === SDK Versions and Containers

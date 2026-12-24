@@ -6,6 +6,7 @@ use Couchbase\Management\BucketSettings;
 use Couchbase\Management\BucketType;
 use Couchbase\ClusterOptions;
 use Couchbase\Cluster;
+use Couchbase\Exception\BucketNotFoundException;
 use Couchbase\Management\ConflictResolutionType;
 
 function main()
@@ -20,6 +21,7 @@ function main()
 	// end::creating-bucket-mgr[]
 
 	createBucket($bucketMgr);
+	waitForBucket($cluster);
 	updateBucket($bucketMgr);
 	// The examples can run quite fast, wait a few seconds before flushing.
 	sleep(5);
@@ -40,6 +42,23 @@ function createBucket($bucketMgr)
 
 	$bucketMgr->createBucket($settings);
 	// end::create-bucket[]
+}
+
+function waitForBucket($cluster)
+{
+	// tag::wait-for-bucket[]
+	$bucket = null;
+	for ($attempt = 1; $bucket === null; $attempt++) {
+		try {
+			$bucket = $cluster->bucket("hello");
+		} catch (BucketNotFoundException $e) {
+			if ($attempt === 10) {
+				throw $e;
+			}
+			usleep(200000 * $attempt);
+		}
+	}
+	// end::wait-for-bucket[]
 }
 
 function updateBucket($bucketMgr)
