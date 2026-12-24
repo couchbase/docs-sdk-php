@@ -22,7 +22,8 @@ In this guide, you will learn:
 
 == Hello Couchbase
 
-We will go through the code sample step by step, but for those in a hurry to see it, here it is:
+Here is the complete code sample.
+The xref:#step-by-step[Step-by-step] section explains how it works.
 
 [{tabs}]
 ====
