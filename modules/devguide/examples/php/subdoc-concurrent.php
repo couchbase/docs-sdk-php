@@ -13,7 +13,10 @@ $collection->upsert("hotel_1368", $hotel1368);
 printf("Created hotel_1368 document\n");
 
 // #tag::mutateInConcurrent[]
-$operations = [new \Couchbase\MutateArrayAppendSpec("public_likes", ["Ann Smith"]), new \Couchbase\MutateArrayAppendSpec("public_likes", ["Nedra Cronin"])];
+$operations = [
+    new \Couchbase\MutateArrayAppendSpec("public_likes", ["Ann Smith"]),
+    new \Couchbase\MutateArrayAppendSpec("reviews", [["author" => "Nedra Cronin", "content" => "Very nice hotel"]])
+];
 $pids = [];
 
 for ($i = 0; $i < count($operations); $i++) {
