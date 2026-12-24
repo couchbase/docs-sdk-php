@@ -55,7 +55,7 @@ This is `0` when a Data Service connection is not ready.
 
 | `remote`
 | The address and port of the node.
-This can be `0.0.0.0:0` for a Data Service connection that is not ready.
+This can be `0.0.0.0:0` for a Data Service connection that's not ready.
 
 | `local`
 | The address and port of the connection on the client.
