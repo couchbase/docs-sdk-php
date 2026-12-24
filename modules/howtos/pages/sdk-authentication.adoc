@@ -47,6 +47,23 @@ The trust store is optional, and when missing, the library will use `certpath` a
 * `keypath` specifies the path (on the local filesystem) to the client SSL private key.
 
 
+include::{version-common}@sdk:shared:partial$auth-overview.adoc[tag=jwt-auth]
+
+[source,php]
+----
+include::devguide:example$php/auth.php[tag=jwt-connect,indent=0]
+----
+
+NOTE: `JwtAuthenticator` has an interface stability of xref:project-docs:compatibility.adoc#interface-stability[Uncommitted], so it may change in a later release.
+
+include::{version-common}@sdk:shared:partial$auth-overview.adoc[tag=jwt-refresh]
+
+[source,php]
+----
+include::devguide:example$php/auth.php[tag=jwt-refresh,indent=0]
+----
+
+
 include::{version-common}@sdk:shared:partial$auth-overview.adoc[tag=ldap]
 
 [source,php]
