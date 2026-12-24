@@ -82,3 +82,9 @@ $result = $collection->mutateIn("array", [
     new \Couchbase\MutateArrayInsertSpec("[1]", ["cruel"])
 ]);
 // #end::mutateInArrayInsert[]
+
+// #tag::mutateInArrayReplace[]
+$result = $collection->mutateIn("hotel_1368", [
+    new \Couchbase\MutateReplaceSpec("public_likes[0]", "Mike Rutherford")
+]);
+// #end::mutateInArrayReplace[]
