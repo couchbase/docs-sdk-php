@@ -91,6 +91,14 @@ foreach ($result->rows() as $row) {
 }
 // end::scope-level-query[]
 
+// tag::CreateVectorIndexRaBitQ[]
+$cluster->query(
+    'CREATE VECTOR INDEX `color_desc_rabitq`
+      ON `vector-sample`.`color`.`rgb`(`embedding_vector_dot` VECTOR)
+      WITH { "dimension": 1536, "similarity": "L2", "description": "IVF,RaBitQ" }'
+);
+// end::CreateVectorIndexRaBitQ[]
+
 // tag::VectorSearchWithQueryHyperscaleIndex[]
 $res = $cluster->query(
     "SELECT d.id, d.question, d.wanted_similar_color_from_search, 
