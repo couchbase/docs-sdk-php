@@ -54,7 +54,7 @@ If you wish to only modify certain parts of a document, you can use xref:subdocu
 
 [source,php,indent=0]
 ----
-include::devguide:example$php/ocuments-concept.php[tag=mutate-in]
+include::devguide:example$php/documents-concept.php[tag=mutate-in]
 ----
 
 or xref:{version-server}@server:n1ql:n1ql-language-reference/update.adoc[N1QL UPDATE] to update documents based on specific query criteria:
