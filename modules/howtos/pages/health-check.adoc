@@ -14,6 +14,8 @@ More extensive discussion of the uses of Health Check can be found in the xref:c
 
 Both methods return an array that you can read in your code, or convert to JSON for your logs.
 
+Health Check works with the `couchbase://` and `couchbases://` connection schemes.
+
 The examples use the following classes and a connected `$cluster`:
 
 [source,php]
@@ -62,7 +64,7 @@ This can be `0.0.0.0:0` for a Data Service connection that is not ready.
 | The name of the bucket, for a connection that belongs to a bucket.
 
 | `error`
-| Details of the failure, when the state is `error`.
+| Details of the failure, when the state is `timeout` or `error`.
 |===
 
 [#ping-options]
@@ -76,11 +78,11 @@ You can also pass an ID, to find the report later:
 include::devguide:example$php/health-check.php[tag=ping-options]
 ----
 
-By default, `ping()` checks every service in your cluster except Eventing.
-To check Eventing, pass `ServiceType::EVENTING`.
+By default, `ping()` checks every service that runs in your cluster.
 
 The ping of each service uses the timeout for that service.
 To change it, call the matching method on `ClusterOptions` before you connect, such as `keyValueTimeout()` or `queryTimeout()`.
+The timeout also applies to the other requests that your application sends to that service.
 
 The JSON report has the following structure:
 
@@ -152,6 +154,9 @@ include::devguide:example$php/health-check.php[tag=ping-check]
 
 Set `$expectedNodes` to match your cluster, and update it when you add or remove nodes.
 
+Just after you open a bucket, its connections can still be opening.
+When your application starts, retry the check for a few seconds before you report a failure.
+
 Change the rule to suit your application.
 For example, you can accept 1 unavailable query endpoint when others respond.
 
@@ -182,6 +187,7 @@ Each endpoint has the same `id`, `remote`, and `local` elements as in a ping rep
 
 | `lastActivityUs`
 | The time since the connection was last active, in microseconds.
+This is present after the first activity on the connection.
 |===
 
 To add the report to your logs, convert it to JSON:
