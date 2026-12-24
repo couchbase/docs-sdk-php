@@ -11,7 +11,32 @@
 TIP: The backend implementation of client settings changed substantially in 4.0.
 Full details can be found in https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-ClusterOptions.html[the API Reference].
 
-// == Timeout Options
+[#timeout-options]
+== Timeout Options
+
+Set these options, in milliseconds, on the `ClusterOptions` object.
+For the other timeouts, see https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-ClusterOptions.html[`ClusterOptions`] in the API Reference.
+
+Name: *Bootstrap Timeout*::
+Cluster Option: `bootstrapTimeout(int $milliseconds)`
++
+Connection String Option: `bootstrap_timeout`
++
+Default: `10000`
++
+The total time for the SDK to connect to a node, authenticate, and get the cluster configuration.
+The SDK tries each address in turn until it connects or the time runs out.
+If the time runs out, connecting fails with an `UnambiguousTimeoutException`.
+
+Name: *Resolve Timeout*::
+Cluster Option: `resolveTimeout(int $milliseconds)`
++
+Connection String Option: `resolve_timeout`
++
+Default: `2000`
++
+The time to resolve a hostname to an IP address.
+If the time runs out, the SDK tries the next address, within the bootstrap timeout.
 
 // section on wide area network support
 
