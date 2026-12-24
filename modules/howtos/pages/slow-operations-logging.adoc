@@ -85,6 +85,10 @@ The `count` represents the total amount of recorded items in each interval per s
 
 To see all the available options for the tracing settings refer to the <<tracing_settings, Tracing Options>> section of this guide.
 
+Couchbase Server has its own threshold for slow key-value operations.
+Each node logs the operations that take longer than that threshold in its `memcached.log` file.
+To change the threshold on a self-managed cluster, see xref:{version-server}@server:manage:manage-logging/manage-logging.adoc#adjust-threshold-slow-op-logging[Adjusting Threshold for Logging Slow Operations].
+
 
 == Orphaned Response Reporting
 
