@@ -249,6 +249,16 @@ For example, if you want to change the level of durability which must be attaine
 include::devguide:example$php/transactions-example.php[tag=config,indent=0]
 ----
 
+You can also configure a single transaction, by passing `TransactionOptions` to `run`.
+These options override the global configuration for that transaction:
+
+[source,php]
+----
+include::devguide:example$php/transactions-example.php[tag=config-per-transaction,indent=0]
+----
+
+You can also set the timeout for a single transaction.
+
 include::{version-common}@sdk:shared:partial$acid-transactions.adoc[tag=config]
 
 == Additional Resources
