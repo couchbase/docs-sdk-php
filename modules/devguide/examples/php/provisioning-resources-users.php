@@ -114,7 +114,8 @@ function changePassword()
     $userCluster->users()->changePassword($newPassword);
     $userCluster->disconnect();
 
-    # Connect again with the new password.
+    # Give the new password a moment to apply, then connect again.
+    sleep(1);
     $options = new ClusterOptions();
     $options->credentials("test-user", $newPassword);
     $userCluster = new Cluster("couchbase://localhost", $options);
