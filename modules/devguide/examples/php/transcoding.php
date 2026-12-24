@@ -111,3 +111,22 @@ $image_doc = $collection->get('test_image', $options);
 header('Content-Type: image/png');
 imagepng($image_doc->content());
 // end::usage[]
+
+// tag::stored-fields[]
+class Account implements JsonSerializable {
+    public function __construct(
+        private string $username,
+        private string $email,
+        private string $sessionId
+    ) {}
+
+    public function jsonSerialize(): mixed {
+        return ['username' => $this->username, 'email' => $this->email];
+    }
+}
+
+$account = new Account('jsmith', 'jsmith@example.com', 'a1b2c3');
+$collection->upsert('account-jsmith', $account);
+
+// Stored document: {"username":"jsmith","email":"jsmith@example.com"}
+// end::stored-fields[]
