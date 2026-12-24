@@ -1151,8 +1151,6 @@ https://docs.couchbase.com/cxx-sdk/current/project-docs/sdk-release-notes.html#v
 |Windows  | x86_64        | PHP 8.3 | ZTS |https://packages.couchbase.com/clients/php/couchbase-4.2.2-php8.3-zts-windows-x64.zip[couchbase-4.2.2-php8.3-zts-windows-x64.zip]
 |===
 
->>>>>>> ddeee36208e40a12e338c5eaba15ffad262cf27e
-
 === Version 4.2.1 (23 April 2024)
 
 https://docs.couchbase.com/sdk-api/couchbase-php-client-4.2.1[API documentation]
