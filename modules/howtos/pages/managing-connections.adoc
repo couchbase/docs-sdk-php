@@ -294,6 +294,14 @@ INFO: DNS SRV enabled, but less or more than one seed node given.
 Proceeding with normal bootstrap.
 ----
 
+If you do not use DNS SRV records, you can turn off the lookup.
+This also stops the SDK logging a message when it finds no records:
+
+[source,php]
+----
+include::devguide:example$php/managing-connections.php[tag=dnssrv-off,indent=0]
+----
+
 // WaitUntilReady section to be added once it is in the SDK - PCBC-695 
 
 
