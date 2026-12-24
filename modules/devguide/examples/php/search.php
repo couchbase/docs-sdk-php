@@ -51,6 +51,34 @@ foreach ($res->rows() as $row) {
 // #end::conjunctionquery[]
 
 
+// #tag::matchoperator[]
+$allWordsQuery = new MatchSearchQuery("swanky hotel");
+$allWordsQuery->operator(MatchSearchQuery::OPERATOR_AND);
+$res = $cluster->searchQuery("travel-sample-index", $allWordsQuery);
+printf("Both \"swanky\" and \"hotel\":\n");
+foreach ($res->rows() as $row) {
+    printf("id: %s, score: %f\n", $row['id'], $row['score']);
+}
+// #end::matchoperator[]
+
+// #tag::locations[]
+$opts = new SearchOptions();
+$opts->includeLocations(true);
+$res = $cluster->searchQuery("travel-sample-index", new MatchSearchQuery("swanky"), $opts);
+foreach ($res->rows() as $row) {
+    foreach ($row['locations'] as $location) {
+        printf(
+            "%s: %s in %s, start %d, end %d\n",
+            $row['id'],
+            $location['term'],
+            $location['field'],
+            $location['startOffset'],
+            $location['endOffset']
+        );
+    }
+}
+// #end::locations[]
+
 // #tag::consistency[]
 // Create new hotel document and demonstrate query with consistency requirement
 $scope = $cluster->bucket('travel-sample')->scope('inventory');
