@@ -17,6 +17,7 @@ Full details can be found in https://docs.couchbase.com/sdk-api/couchbase-php-cl
 Set these options, in milliseconds, on the `ClusterOptions` object.
 For the other timeouts, see https://docs.couchbase.com/sdk-api/couchbase-php-client/classes/Couchbase-ClusterOptions.html[`ClusterOptions`] in the API Reference.
 
+[[bootstrapTimeout]]
 Name: *Bootstrap Timeout*::
 Cluster Option: `bootstrapTimeout(int $milliseconds)`
 +
@@ -28,6 +29,7 @@ The total time for the SDK to connect to a node, authenticate, and get the clust
 The SDK tries each address in turn until it connects or the time runs out.
 If the time runs out, connecting fails with an `UnambiguousTimeoutException`.
 
+[[resolveTimeout]]
 Name: *Resolve Timeout*::
 Cluster Option: `resolveTimeout(int $milliseconds)`
 +
