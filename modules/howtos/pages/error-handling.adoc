@@ -164,3 +164,7 @@ We offer xref:collecting-information-and-logging.adoc[recommendations and practi
 
 // We have a xref:ref:error-codes.adoc[listing of error messages], with some pointers to what to do when you encounter them.
 ////
+
+== Additional Resources
+
+For a list of errors and their causes, see xref:ref:error-codes.adoc[].
