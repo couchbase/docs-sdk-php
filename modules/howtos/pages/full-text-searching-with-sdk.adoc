@@ -75,6 +75,18 @@ For information about pagination in Search responses, see xref:server:fts:fts-se
 ====
 
 
+[#match-operator]
+=== Match Operator
+
+A match query for more than one word finds documents that contain any of the words.
+To find only documents that contain all of them, set the operator to `MatchSearchQuery::OPERATOR_AND`.
+The words can be in any order.
+
+[source,php]
+----
+include::devguide:example$php/search.php[tag=matchoperator]
+----
+
 == Working with Results
 
 The result of a search query has three components: rows, facets, and metdata. 
@@ -105,6 +117,19 @@ This example searches a global index called `beer-search` on the `beer-sample` b
 include::devguide:example$php/search-facets.php[tag=iteratingfacets]
 ----
 
+[#locations]
+=== Locations
+
+To find out where each match is, set `includeLocations(true)`.
+Each row's `locations` then gives the field, the term, its position, and its start and end offsets in bytes.
+
+[source,php]
+----
+include::devguide:example$php/search.php[tag=locations]
+----
+
+TIP: To get locations, the index must include term vectors for the field.
+If you're not getting the results you expect, check the index definition.
 
 == Scoped vs Global Indexes
 The FTS APIs exist at both the `Cluster` and `Scope` levels.
