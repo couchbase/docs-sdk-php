@@ -16,6 +16,7 @@
 
 
 
+[discrete.sect0]
 = Couchbase {name-sdk} {sdk_dot_minor}
 
 The Couchbase {name-sdk} allows {name_platform} applications to access a Couchbase cluster --
