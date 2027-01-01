@@ -79,6 +79,12 @@ $options->timeout(10000);
 $result = $cluster->query('SELECT x.* FROM `travel-sample`.inventory.hotel x WHERE x.`country`="France" LIMIT 10;', $options);
 // end::timeout[]
 
+// tag::use-replica[]
+$options = new QueryOptions();
+$options->useReplica(true);
+$result = $cluster->query('SELECT x.* FROM `travel-sample`.inventory.hotel x WHERE x.`country`="France" LIMIT 10;', $options);
+// end::use-replica[]
+
 // tag::scope-level-query[]
 $opts = new QueryOptions();
 $opts->namedParameters(['country' => "France"]);
