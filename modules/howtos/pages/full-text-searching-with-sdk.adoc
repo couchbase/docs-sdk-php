@@ -155,8 +155,9 @@ The `SearchQuery` is created in the same way as detailed earlier.
 
 == Consistency
 
-Like the Couchbase Query Service, FTS allows `RequestPlus` queries -- _Read-Your-Own_Writes (RYOW)_ consistency,
-ensuring results contain information from updated indexes:
+The Search Service can wait for your own recent writes to be indexed before it returns results.
+This is _read-your-own-writes (RYOW)_ consistency.
+To use it, pass the `MutationState` from those writes to `consistentWith()`:
 
 [source,php]
 ----
