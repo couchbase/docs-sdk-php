@@ -10,8 +10,6 @@
 
 include::{version-common}@sdk:shared:partial$health-check.adoc[tag="intro"]
 
-include::{version-common}@sdk:shared:partial$health-check.adoc[tag="users"]
-
 include::{version-common}@sdk:shared:partial$health-check.adoc[tag="ping"]
 
 xref:howtos:health-check.adoc#ping[Using Health Check] shows how to call `ping()`, with an example report.

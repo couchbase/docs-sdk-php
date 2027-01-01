@@ -1,5 +1,5 @@
 = Data Modelling, Durability, and Consistency
-// :page-aliases: 
+:page-aliases: concept-docs:collections.adoc
 // :page-aliases: durability-replication-failure-considerations.adoc
 :description: Performance, availability, consistency -- balance your priorities, and model your data to achieve these goals.
 :page-toclevels: 2

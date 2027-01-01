@@ -142,7 +142,7 @@ It's important to use the `Cluster.searchQuery()` / `Cluster.search()` for globa
 
 
 
-==== FTS Queries
+=== FTS Queries
 And note that traditional FTS queries, without vector search, are also supported with the new `cluster.search()` / `scope.search()` APIs:
 
 [source,php]

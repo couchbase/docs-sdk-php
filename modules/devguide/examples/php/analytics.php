@@ -56,7 +56,7 @@ $metrics = $metadata->metrics();
 printf("Elapsed time: %d\n", $metrics["elapsedTime"]);
 printf("Execution time: %d\n", $metrics["executionTime"]);
 printf("Result count: %d\n", $metrics["resultCount"]);
-// #tag::metadata[]
+// #end::metadata[]
 
 // tag::handle-collection[]
 $options = new \Couchbase\AnalyticsOptions();
