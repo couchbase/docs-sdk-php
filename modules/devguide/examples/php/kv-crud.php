@@ -114,7 +114,7 @@ $collection->remove("document-key-new", $opts);
 $collection->remove("document-key", $opts);
 
 // tag::rangescanalldocuments[]
-$results = $collection->scan(RangeScan::build());
+$results = $collection->scan(RangeScan::build()); // <1>
 foreach ($results as $result) {
     printf("\n ID: %s, content:\n ", $result->id());
     print_r($result->content());
@@ -127,7 +127,7 @@ foreach ($results as $result) {
 }
 // end::rangescanalldocumentids[]
 // tag::rangescanprefix[]
-$results = $collection->scan(PrefixScan::build("alice::"));
+$results = $collection->scan(PrefixScan::build("alice::")); // <1>
 foreach ($results as $result) {
     printf("\n ID: %s, content:\n ", $result->id());
     print_r($result->content());

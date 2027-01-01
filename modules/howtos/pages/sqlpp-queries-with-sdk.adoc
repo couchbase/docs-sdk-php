@@ -17,7 +17,7 @@ You can define a _primary_ index on a bucket.
 When a primary index is defined you can issue non-covered queries on the bucket as well.
 
 Use
-xref:{version-server}@server::tools/cbq-shell.html[cbq], our interactive Query shell.
+xref:{version-server}@server:n1ql:n1ql-intro/cbq.adoc[cbq], our interactive Query shell.
 Open it, and enter the following:
 
 [source,n1ql]
@@ -123,6 +123,19 @@ When the time runs out, the SDK throws a `TimeoutException`.
 If the query is marked as readonly with `readonly(true)`, this is an `UnambiguousTimeoutException`, and no data was changed.
 For any other query it can be an `AmbiguousTimeoutException`, which means the statement might have changed data.
 Check the data before you run the statement again.
+
+== Read from Replica
+
+include::{version-common}@sdk:shared:partial$query-read-from-replica.adoc[tag=intro]
+
+[source,php]
+----
+include::devguide:example$php/query.php[tag=use-replica]
+----
+
+include::{version-common}@sdk:shared:partial$query-read-from-replica.adoc[tag=details]
+
+If the cluster runs a version earlier than Couchbase Server 7.6, the SDK throws a `FeatureNotAvailableException`.
 
 == Querying at Scope Level
 

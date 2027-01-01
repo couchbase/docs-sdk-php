@@ -117,7 +117,8 @@ include::devguide:example$php/analytics.php[tag=metadata]
 ----
 
 
-For a listing of available `Metrics` in `MetaData`, see the xref:concept-docs:analytics-for-sdk-users.adoc[Understanding Analytics] SDK doc.
+The `metrics()` method returns an array with these keys: `elapsedTime`, `executionTime`, `resultCount`, `resultSize`, `processedObjects`, `errorCount`, and `warningCount`.
+Both times are in milliseconds.
 
 
 == Scoped Queries on Named Collections
