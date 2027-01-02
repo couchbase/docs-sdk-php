@@ -532,7 +532,7 @@ function completeErrorHandling($cluster, $collection)
     // The transaction definitely reached the commit point. Unstaging
     // the individual documents may or may not have completed
 
-    if (!$result->unstagingComplete) {
+    if (!$result->unstagingComplete()) {
       // In rare cases, the application may require the commit to have
       // completed.  (Recall that the asynchronous cleanup process is
       // still working to complete the commit.)
