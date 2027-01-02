@@ -34,7 +34,7 @@ As an example here is a KeyValue document fetch:
 
 [source,php]
 ----
-$getResult = $collection->get("key", (new GetOptionsl())->timeout(3000000));
+$getResult = $collection->get("key", (new GetOptions())->timeout(3000000));
 ----
 
 Compare this to a {sqlpp} (formerly N1QL) query:
