@@ -36,7 +36,7 @@ jobs:
 
       - name: Patch composer.json to use local SDK
         run: |
-          composer config repositories.couchbase-php-client '{"type": "path", "url": "./couchbase-php-client", "options": {"symlink": false}}'
+          composer config repositories.couchbase-php-client '{"type": "path", "url": "./couchbase-php-client", "options": {"symlink": false, "versions": {"couchbase/couchbase": "4.x-dev"}}}'
           composer require --no-update couchbase/couchbase:@dev
           composer config allow-plugins.php-http/discovery false
           composer config allow-plugins.tbachert/spi false
