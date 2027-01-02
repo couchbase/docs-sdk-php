@@ -38,7 +38,7 @@ printf("document \"document-key\" has been created with CAS \"%s\"\n", $res->cas
 // Replace document with incorrect CAS
 $opts = new ReplaceOptions();
 $opts->timeout(300000 /* milliseconds */);
-$invalidCas = "776t3gAAAAA=";
+$invalidCas = "15d0a8f3e2b40000";
 $opts->cas($invalidCas);
 try {
     $collection->replace("document-key", $document, $opts);
