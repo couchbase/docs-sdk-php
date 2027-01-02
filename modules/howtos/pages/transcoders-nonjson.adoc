@@ -91,24 +91,18 @@ More advanced transcoding needs can be accomplished if the application implement
 
 === Creating a Custom Transcoder
 Let’s look at a more complex example: storing an image.
-The encoder function that we will create will be able to handle both image and JSON data allowing it to be used with more than just images.
-When we store data with this encoder we will use our own custom Common Flags, so the data will not be compatible with other encoder/decoder functions unless they also recognise these custom flags.
+The transcoder that we will create will be able to handle both image and JSON data allowing it to be used with more than just images.
+When we store data with this transcoder we will use our own custom Common Flags, so the data will not be compatible with other transcoders unless they also recognise these custom flags.
 
-First we will create the encoder function:
-
-[source,php]
-----
-include::devguide:example$php/transcoding.php[tag=encoder,indent=0]
-----
-
-And now create a corresponding decoder function:
+Create a class that implements the `\Couchbase\Transcoder` interface.
+The `encode()` method returns the bytes to store and the flags, and the `decode()` method turns the stored bytes back into a value:
 
 [source,php]
 ----
-include::devguide:example$php/transcoding.php[tag=decoder,indent=0]
+include::devguide:example$php/transcoding.php[tag=transcoder,indent=0]
 ----
 
-To use these functions with some data we can do the following and our image will be seamlessly stored in Couchbase Server:
+To use this transcoder with some data we can do the following and our image will be seamlessly stored in Couchbase Server:
 
 [source,php]
 ----
@@ -143,25 +137,17 @@ array(1) {
 }
 ----
 
-=== Bucket
-The `encoder`/`decoder` function pair can be set on the `bucket` to apply to all bucket level operations.
-
-[source,php]
-----
-bucket->setTranscoder('\Couchbase\defaultEncoder', '\Couchbase\defaultDecoder')
-----
-
 === Operation level
-Many operations also support specifying an encoder or decoder at the operation level.
+Many operations also support specifying a transcoder at the operation level.
 
 [source,php]
 ----
 $options = new UpsertOptions();
-$options->encoder('example_encoder'); // Could be any callable.
+$options->transcoder(new ImageTranscoder());
 $collection->upsert('mydoc', $data, $options);
 
 $options = new GetOptions();
-$options->decoder('example_decoder'); // Could be any callable.
+$options->transcoder(new ImageTranscoder());
 $image_doc = $collection->get('mydoc', $options);
 ----
 
