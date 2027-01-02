@@ -17,6 +17,8 @@ use \Couchbase\ClusterOptions;
 use \Couchbase\Cluster;
 use \Couchbase\UpsertOptions;
 use \Couchbase\GetOptions;
+use \Couchbase\Transcoder;
+use \Couchbase\Exception\DecodingFailureException;
 
 /*
  * Create a new Cluster object to represent the connection to our
@@ -40,46 +42,41 @@ define('CBTE_FLAG_IMG', 1);
 define('CBTE_FLAG_JSON', 2);
 
 
-// tag::encoder[]
+// tag::transcoder[]
 /*
- * Lets define some custom transcoding functions.  For this example, any
- * image types that are stored will be serialized as a PNG, and all other
- * object types will be encoded as JSON.
+ * Lets define a custom transcoder.  For this example, any image types that
+ * are stored will be serialized as a PNG, and all other object types will be
+ * encoded as JSON.
  */
-function example_encoder($value) {
-    if (gettype($value) == 'resource' && get_resource_type($value) == 'gd') {
-        // This is am image, lets capture the PNG data!
-        ob_start();
-        imagepng($value);
-        $png_data = ob_get_contents();
-        ob_end_clean();
+class ImageTranscoder implements Transcoder {
+    public function encode($value): array {
+        if ($value instanceof GdImage) {
+            // This is an image, lets capture the PNG data!
+            ob_start();
+            imagepng($value);
+            $png_data = ob_get_clean();
 
-        // Return our bytes and flags
-        return array($png_data, CBTE_FLAG_IMG, 0);
-    } else {
+            // Return our bytes and flags
+            return [$png_data, CBTE_FLAG_IMG];
+        }
+
         // This is an arbitrary type, lets JSON encode it
-        $json_data = json_encode($value);
+        return [json_encode($value), CBTE_FLAG_JSON];
+    }
 
-        // Return our bytes and flags
-        return array($json_data, CBTE_FLAG_JSON, 0);
+    public function decode(string $bytes, int $flags) {
+        if ($flags == CBTE_FLAG_IMG) {
+            // Recreate our image object from the stored data
+            return imagecreatefromstring($bytes);
+        } else if ($flags == CBTE_FLAG_JSON) {
+            // Simply JSON decode
+            return json_decode($bytes, true);
+        }
+
+        throw new DecodingFailureException("Unknown flags: " . $flags);
     }
 }
-// end::encoder[]
-
-// tag::decoder[]
-function example_decoder($bytes, $flags, $datatype) {
-    if ($flags == CBTE_FLAG_IMG) {
-        // Recreate our image object from the stored data
-        return imagecreatefromstring($bytes);
-    } else if ($flags == CBTE_FLAG_JSON) {
-        // Simply JSON decode
-        return json_decode($bytes);
-    } else {
-        // Ugh oh...
-        return NULL;
-    }
-}
-// end::decoder[]
+// end::transcoder[]
 
 
 // tag::usage[]
@@ -91,18 +88,18 @@ $text_color = imagecolorallocate($im, 233, 14, 91);
 imagestring($im, 6, 10, 10,  'Couchbase Rocks!', $text_color);
 
 /*
- * Store it in Couchbase.  This should execute our custom encoder.
+ * Store it in Couchbase.  This should execute our custom transcoder.
  */
 $options = new UpsertOptions();
-$options->encoder('example_encoder'); // Could be any callable.
+$options->transcoder(new ImageTranscoder());
 $collection->upsert('test_image', $im, $options);
 
 /*
  * Now lets retreive it back, it should still be an image thanks to our
- * custom decoder.
+ * custom transcoder.
  */
 $options = new GetOptions();
-$options->decoder('example_decoder'); // Could be any callable.
+$options->transcoder(new ImageTranscoder());
 $image_doc = $collection->get('test_image', $options);
 
 /*
