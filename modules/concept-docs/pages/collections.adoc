@@ -15,13 +15,13 @@ Access a non-default collection, in the default scope, with:
 
 [source,php]
 ----
-include::example$collections-concept.php[tag=collections_1,indent=0]
+include::devguide:example$php/collections-concept.php[tag=collections_1,indent=0]
 ----
 
 And for a non-default scope:
 [source,php]
 ----
-include::example$collections-concept.php[tag=collections_2,indent=0]
+include::devguide:example$php/collections-concept.php[tag=collections_2,indent=0]
 ----
 
 
