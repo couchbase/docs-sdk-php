@@ -49,7 +49,7 @@ $mgr->createIndex('travel-sample', 'ix_name', ['name'], $indexOpts->deferred(tru
 $mgr->createIndex('travel-sample', 'ix_email', ['email'], $indexOpts->deferred(true));
 
 $mgr->buildDeferredIndexes('travel-sample');
-$mgr->watchIndexes('travel-sample', ['ix_name', 'ix_email', '#primary'], 2000 /* milliseconds */);
+$mgr->watchIndexes('travel-sample', ['ix_name', 'ix_email', '#primary'], 60000 /* milliseconds */);
 // end::deferred-index[]
 
 dropIndexes($mgr);
