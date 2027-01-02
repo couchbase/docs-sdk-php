@@ -1,2 +1,5 @@
 parameters:
     level: 0
+    ignoreErrors:
+        # The samples load the autoloader from the path a reader would use.
+        - identifier: requireOnce.fileNotFound
