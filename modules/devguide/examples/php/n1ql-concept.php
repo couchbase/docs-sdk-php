@@ -3,8 +3,8 @@
 use Couchbase\QueryOptions;
 use Couchbase\ClusterOptions;
 use Couchbase\Cluster;
-use Couchbase\CreateQueryPrimaryIndexOptions;
-use Couchbase\CreateQueryIndexOptions;
+use Couchbase\Management\CreateQueryPrimaryIndexOptions;
+use Couchbase\Management\CreateQueryIndexOptions;
 use \Couchbase\QueryScanConsistency;
 
 $connectionString = 'localhost';
@@ -48,8 +48,8 @@ $mgr->createPrimaryIndex('travel-sample', $primaryIndexOpts->deferred(true));
 $mgr->createIndex('travel-sample', 'ix_name', ['name'], $indexOpts->deferred(true));
 $mgr->createIndex('travel-sample', 'ix_email', ['email'], $indexOpts->deferred(true));
 
-$indexesToBuild = $mgr->buildDeferredIndexes('travel-sample');
-$mgr->watchIndexes('travel-sample', $indexesToBuild, 2);
+$mgr->buildDeferredIndexes('travel-sample');
+$mgr->watchIndexes('travel-sample', ['ix_name', 'ix_email', '#primary'], 2000 /* milliseconds */);
 // end::deferred-index[]
 
 dropIndexes($mgr);
