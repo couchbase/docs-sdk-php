@@ -31,14 +31,16 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.1'
+          php-version: '8.3'
           tools: composer, phpstan
 
       - name: Patch composer.json to use local SDK
         run: |
-          composer config repositories.couchbase-php-client '{"type": "path", "url": "./couchbase-php-client", "options": {"symlink": false}}'
+          composer config repositories.couchbase-php-client '{"type": "path", "url": "./couchbase-php-client", "options": {"symlink": false, "versions": {"couchbase/couchbase": "4.x-dev"}}}'
           composer require --no-update couchbase/couchbase:@dev
-          composer require --no-update --dev phpstan/phpstan
+          composer config allow-plugins.php-http/discovery false
+          composer config allow-plugins.tbachert/spi false
+          composer require --no-update --dev phpstan/phpstan open-telemetry/sdk open-telemetry/exporter-otlp couchbase/couchbase-opentelemetry
           composer update --no-interaction --prefer-dist
 
       - name: Run PHPStan on examples
